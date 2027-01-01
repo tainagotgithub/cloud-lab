@@ -65,10 +65,44 @@ curl localhost:8000/notes
 curl localhost:8000/metrics | head -30
 ```
 
-Abra também `http://localhost:8000/docs`, a documentação que o FastAPI gera sozinho.
+Abra também:
+
+- `http://localhost:8000/docs` — a documentação que o FastAPI gera sozinho a partir do código
+- `http://localhost:8000/ui` — o painel visual do lab: crie notas, clique nos botões de `/slow` e `/error` e veja a latência e os erros em tempo real. É o mesmo conjunto de rotas, só que dá para *ver*
+
+## Como os testes funcionam
+
+Rode `pytest -v` dentro de `app/`. Você verá 6 testes passando. Abra `tests/test_api.py` — ele tem ~40 linhas e segue sempre o mesmo esqueleto:
+
+```python
+client = TestClient(app)   # sobe a app em memória, sem uvicorn, sem porta
+
+def test_health_memory():
+    r = client.get("/health")          # 1. agir: faz a chamada HTTP
+    assert r.status_code == 200        # 2. conferir: o que devia acontecer?
+    assert r.json() == {"status": "ok"}
+```
+
+Três ideias para fixar:
+
+- **`TestClient`** roda a app *dentro do processo de teste*. Não precisa de servidor nem de porta livre — por isso os testes rodam em ~0.2s e funcionam igual na sua máquina e na CI.
+- **Um teste = um comportamento prometido.** Se alguém mudar o código e quebrar a promessa, o teste grita.
+- **`assert` é a checagem.** A linha `r = client.get(...)` só monta a cena; o teste vale pelo `assert`.
+
+O que cada um garante:
+
+| Teste | Promessa que ele protege |
+|---|---|
+| `test_root` | a API responde e se identifica (app, versão, host, storage) |
+| `test_health_memory` | sem banco configurado, `/health` diz que está tudo bem |
+| `test_notes_roundtrip` | uma nota criada via POST aparece no GET (ida e volta inteira) |
+| `test_error_always_fails_with_rate_1` | `rate=1` sempre quebra — o simulador de erro funciona |
+| `test_error_never_fails_with_rate_0` | `rate=0` nunca quebra — o simulador não vaza erro quando não pedido |
+| `test_metrics_exposed` | `/metrics` existe e expõe `http_requests_total` (o que o Prometheus lê) |
+
+Experimento: quebre a promessa de propósito. Mude `"status": "ok"` para `"status": "up"` em `src/main.py`, rode `pytest` de novo e veja qual teste reclama — depois desfaça. Esse ciclo "mudei → teste gritou → entendi o contrato" é exatamente o que a CI vai fazer automaticamente na Fase 5.
 
 ## Perguntas
 
 1. Reinicie o uvicorn e liste as notas de novo. Por que sumiram?
 2. O que o endpoint `/metrics` mostra? Chame `/error` três vezes e olhe de novo.
-3. Rode `pytest -v`. O que cada teste garante?

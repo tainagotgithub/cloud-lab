@@ -36,6 +36,7 @@ cp .env.example .env     # edite as senhas
 docker compose up -d --build
 docker compose ps
 curl localhost:8080/health
+# abra também http://localhost:8080/ui no navegador — o painel visual da app
 curl -X POST localhost:8080/notes -H 'content-type: application/json' -d '{"text":"persistiu?"}'
 docker compose restart app
 curl localhost:8080/notes   # e agora, persistiu? por quê?

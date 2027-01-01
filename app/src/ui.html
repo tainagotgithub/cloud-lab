@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cloud-lab — playground</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #161d2e; --panel2: #1b2438; --text: #e6ebf5;
+    --muted: #93a0b8; --green: #6ee7b7; --red: #f87171; --blue: #7dd3fc;
+    --amber: #fbbf24; --purple: #c4b5fd; --border: #2a3550;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 -apple-system, "SF Pro", sans-serif;
+    display: flex; justify-content: center; padding: 2rem 1rem 4rem;
+  }
+  .wrap { width: 100%; max-width: 880px; }
+  h1 { font-size: 1.6rem; margin: 0; }
+  h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .12em;
+       color: var(--muted); margin: 0 0 .8rem; }
+  .grid { display: grid; gap: 1rem; margin-top: 1.2rem; }
+  .cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .cols-2 { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 720px) { .cols-3, .cols-2 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: .8rem; padding: 1rem 1.2rem;
+  }
+  .stat { font-size: 1.9rem; font-weight: 700; margin-top: .2rem; }
+  .stat small { font-size: .8rem; font-weight: 400; color: var(--muted); display: block; }
+  /* pílula de saúde pulsante */
+  .pill {
+    display: inline-flex; align-items: center; gap: .5rem; padding: .4rem 1rem;
+    border-radius: 999px; font-weight: 600; font-size: .9rem;
+    border: 1px solid var(--border); background: var(--panel2);
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+  .pill.ok   { color: var(--green); border-color: var(--green); }
+  .pill.ok   .dot { background: var(--green); box-shadow: 0 0 0 0 rgba(110,231,183,.6); animation: pulse 1.6s infinite; }
+  .pill.down { color: var(--red); border-color: var(--red); }
+  .pill.down .dot { background: var(--red); box-shadow: 0 0 0 0 rgba(248,113,113,.6); animation: pulse .8s infinite; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(255,255,255,.25); }
+    70% { box-shadow: 0 0 0 9px rgba(255,255,255,0); }
+    100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); }
+  }
+  /* host badge girando entre réplicas */
+  .host { font-family: "SF Mono", Menlo, monospace; color: var(--purple); font-size: 1rem; }
+  .host.flash { animation: flash .6s; }
+  @keyframes flash { 0% { background: rgba(196,181,253,.3); } 100% { background: none; } }
+  input[type=text] {
+    flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: .6rem .8rem; border-radius: .5rem; font-size: .95rem;
+  }
+  button {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    padding: .6rem 1rem; border-radius: .5rem; font-size: .9rem; font-weight: 600;
+    cursor: pointer; transition: transform .1s, border-color .2s;
+  }
+  button:hover { border-color: var(--blue); transform: translateY(-1px); }
+  button:active { transform: translateY(1px); }
+  button.b-add    { border-color: var(--green);  color: var(--green); }
+  button.b-slow   { border-color: var(--amber);  color: var(--amber); }
+  button.b-error  { border-color: var(--red);    color: var(--red); }
+  button.b-info   { border-color: var(--blue);   color: var(--blue); }
+  button.busy { opacity: .5; pointer-events: none; }
+  .row { display: flex; gap: .6rem; flex-wrap: wrap; }
+  .note {
+    background: var(--panel2); border-left: 3px solid var(--green);
+    border-radius: .4rem; padding: .5rem .8rem; margin: .4rem 0;
+    display: flex; justify-content: space-between; gap: 1rem;
+    animation: pop .25s;
+  }
+  .note .ts { color: var(--muted); font-size: .75rem; white-space: nowrap; }
+  @keyframes pop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+  #log { font-family: "SF Mono", Menlo, monospace; font-size: .8rem; max-height: 220px; overflow-y: auto; }
+  #log .l { padding: .25rem .4rem; border-radius: .3rem; margin: .15rem 0; animation: pop .2s; }
+  #log .l.ok   { color: var(--green); }
+  #log .l.err  { color: var(--red); background: rgba(248,113,113,.08); }
+  #log .l.slow { color: var(--amber); }
+  #log .l.info { color: var(--muted); }
+  .hint { color: var(--muted); font-size: .8rem; margin-top: .6rem; }
+  /* sparkline de latência */
+  #spark { display: flex; align-items: flex-end; gap: 2px; height: 46px; margin-top: .6rem; }
+  #spark .bar { flex: 1; min-width: 4px; background: var(--blue); border-radius: 2px 2px 0 0; opacity: .8; transition: height .3s; }
+  #spark .bar.hot { background: var(--amber); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+    <h1>cloud-lab</h1>
+    <span class="pill" id="health"><span class="dot"></span>checando…</span>
+    <span class="host" id="host"></span>
+  </div>
+  <p class="hint">Recarregue a página e olhe o <b>host</b>: quando a app tem várias réplicas, ele muda — é o balanceador distribuindo você.</p>
+
+  <div class="grid cols-3">
+    <div class="card"><h2>versão</h2><div class="stat" id="version">—</div></div>
+    <div class="card"><h2>storage</h2><div class="stat" id="storage">—</div></div>
+    <div class="card"><h2>requisições vistas</h2><div class="stat" id="reqs">0</div></div>
+  </div>
+
+  <div class="grid cols-2" style="margin-top:1rem">
+    <div class="card">
+      <h2>Notas (vai para o storage)</h2>
+      <div class="row">
+        <input type="text" id="note" placeholder="escreva algo e aperte Enter…" maxlength="140">
+        <button class="b-add" onclick="addNote()">+ nota</button>
+      </div>
+      <div id="notes"></div>
+      <p class="hint">Reinicie a app e recarregue: com storage <b>memory</b> elas somem; com <b>postgres</b> ficam.</p>
+    </div>
+    <div class="card">
+      <h2>Playground de caos</h2>
+      <div class="row">
+        <button class="b-info"  onclick="call('/')">GET /</button>
+        <button class="b-slow"  onclick="call('/slow?seconds=1.5', this)">/slow 1.5s</button>
+        <button class="b-error" onclick="call('/error?rate=0.5')">/error 50%</button>
+        <button class="b-error" onclick="burst()">rajada x10</button>
+      </div>
+      <div id="spark"></div>
+      <div id="log"></div>
+      <p class="hint">Deixe o Grafana/Prometheus do lado e veja os gráficos reagirem a cada clique.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const hist = [];
+
+async function call(path, btn) {
+  if (btn) btn.classList.add('busy');
+  const t0 = performance.now();
+  let cls = 'ok', msg;
+  try {
+    const r = await fetch(path);
+    const ms = performance.now() - t0;
+    const body = await r.text();
+    cls = r.status >= 500 ? 'err' : (ms > 800 ? 'slow' : 'ok');
+    msg = `${path} → ${r.status} em ${ms.toFixed(0)}ms`;
+    if (r.status >= 500) msg += '  💥 ' + body.slice(0, 60);
+    hist.push(ms); if (hist.length > 40) hist.shift();
+    drawSpark();
+  } catch (e) {
+    cls = 'err'; msg = `${path} → falhou (${e.message})`;
+  }
+  if (btn) btn.classList.remove('busy');
+  const l = document.createElement('div');
+  l.className = 'l ' + cls; l.textContent = msg;
+  $('#log').prepend(l);
+  bumpReqs();
+  return msg;
+}
+
+function burst() {
+  for (let i = 0; i < 10; i++) setTimeout(() => call('/error?rate=0.5'), i * 120);
+}
+
+function drawSpark() {
+  const max = Math.max(...hist, 1);
+  $('#spark').innerHTML = hist.map(ms =>
+    `<div class="bar ${ms > 800 ? 'hot' : ''}" style="height:${8 + 92 * ms / max}%" title="${ms.toFixed(0)}ms"></div>`
+  ).join('');
+}
+
+async function refreshHealth() {
+  try {
+    const r = await fetch('/health');
+    const p = $('#health');
+    p.className = 'pill ' + (r.ok ? 'ok' : 'down');
+    p.innerHTML = '<span class="dot"></span>' + (r.ok ? 'saudável' : 'degradada');
+  } catch {
+    const p = $('#health');
+    p.className = 'pill down';
+    p.innerHTML = '<span class="dot"></span>fora do ar';
+  }
+}
+
+async function refreshInfo() {
+  try {
+    const d = await (await fetch('/')).json();
+    $('#version').textContent = d.version;
+    $('#storage').textContent = d.storage;
+    const h = $('#host');
+    if (h.textContent !== d.host) { h.textContent = d.host; h.classList.remove('flash'); void h.offsetWidth; h.classList.add('flash'); }
+  } catch {}
+}
+
+async function refreshNotes() {
+  try {
+    const notes = await (await fetch('/notes')).json();
+    $('#notes').innerHTML = notes.map(n =>
+      `<div class="note"><span>${escapeHtml(n.text)}</span><span class="ts">#${n.id} ${new Date(n.created_at).toLocaleTimeString()}</span></div>`
+    ).join('') || '<p class="hint">nenhuma nota ainda — escreva a primeira!</p>';
+  } catch {}
+}
+
+async function addNote() {
+  const input = $('#note');
+  if (!input.value.trim()) return;
+  await fetch('/notes', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text: input.value})});
+  input.value = '';
+  refreshNotes(); bumpReqs();
+}
+
+async function bumpReqs() {
+  try {
+    const txt = await (await fetch('/metrics')).text();
+    const sum = txt.split('\n')
+      .filter(l => l.startsWith('http_requests_total{'))
+      .reduce((a, l) => a + parseFloat(l.split(' ').pop()), 0);
+    $('#reqs').textContent = Math.round(sum);
+  } catch {}
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+$('#note').addEventListener('keydown', e => { if (e.key === 'Enter') addNote(); });
+refreshInfo(); refreshHealth(); refreshNotes(); bumpReqs();
+setInterval(refreshHealth, 5000);
+setInterval(refreshInfo, 10000);
+setInterval(bumpReqs, 5000);
+</script>
+</body>
+</html>

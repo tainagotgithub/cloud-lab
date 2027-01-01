@@ -10,8 +10,10 @@ import os
 import random
 import socket
 import time
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import HTMLResponse
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
 from pydantic import BaseModel
 
@@ -69,6 +71,12 @@ class NoteIn(BaseModel):
 @app.get("/")
 def root():
     return {"app": "cloud-lab", "version": APP_VERSION, "host": HOSTNAME, "storage": storage.kind}
+
+
+@app.get("/ui", response_class=HTMLResponse)
+def ui():
+    """Painel visual do lab: mesma API, mas dá para *ver* o que acontece."""
+    return Path(__file__).with_name("ui.html").read_text(encoding="utf-8")
 
 
 @app.get("/health")

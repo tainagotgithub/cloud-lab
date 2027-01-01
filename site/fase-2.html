@@ -119,7 +119,7 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 </ol>
 <p><strong>Pergunta:</strong> o modelo do Prometheus é <em>pull</em>. O Datadog Agent, por exemplo, coleta localmente e <em>empurra</em> para a nuvem. Qual é a vantagem de cada um?</p>
 <h2>2.2 PromQL na prática</h2>
-<p>No Prometheus (aba <em>Graph</em>), gere tráfego em outro terminal (<code>hey -z 2m -c 5 http://localhost:8080/notes</code>) e rode:</p>
+<p>No Prometheus (aba <em>Graph</em>), gere tráfego — com <code>hey -z 2m -c 5 http://localhost:8080/notes</code> em outro terminal, ou clicando nos botões do painel <code>http://localhost:8080/ui</code> — e rode:</p>
 <pre><code class="language-promql">http_requests_total
 rate(http_requests_total[1m])
 sum by (path) (rate(http_requests_total[1m]))

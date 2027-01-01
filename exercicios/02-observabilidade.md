@@ -17,7 +17,7 @@ Com a stack do compose no ar:
 
 ## 2.2 PromQL na prática
 
-No Prometheus (aba *Graph*), gere tráfego em outro terminal (`hey -z 2m -c 5 http://localhost:8080/notes`) e rode:
+No Prometheus (aba *Graph*), gere tráfego — com `hey -z 2m -c 5 http://localhost:8080/notes` em outro terminal, ou clicando nos botões do painel `http://localhost:8080/ui` — e rode:
 
 ```promql
 http_requests_total

@@ -247,12 +247,66 @@ curl -X POST localhost:8000/notes -H 'content-type: application/json' -d '{&quot
 curl localhost:8000/notes
 curl localhost:8000/metrics | head -30
 </code></pre>
-<p>Abra também <code>http://localhost:8000/docs</code>, a documentação que o FastAPI gera sozinho.</p>
+<p>Abra também:</p>
+<ul>
+<li><code>http://localhost:8000/docs</code> — a documentação que o FastAPI gera sozinho a partir do código</li>
+<li><code>http://localhost:8000/ui</code> — o painel visual do lab: crie notas, clique nos botões de <code>/slow</code> e <code>/error</code> e veja a latência e os erros em tempo real. É o mesmo conjunto de rotas, só que dá para <em>ver</em></li>
+</ul>
+<h2>Como os testes funcionam</h2>
+<p>Rode <code>pytest -v</code> dentro de <code>app/</code>. Você verá 6 testes passando. Abra <code>tests/test_api.py</code> — ele tem ~40 linhas e segue sempre o mesmo esqueleto:</p>
+<pre><code class="language-python">client = TestClient(app)   # sobe a app em memória, sem uvicorn, sem porta
+
+def test_health_memory():
+    r = client.get(&quot;/health&quot;)          # 1. agir: faz a chamada HTTP
+    assert r.status_code == 200        # 2. conferir: o que devia acontecer?
+    assert r.json() == {&quot;status&quot;: &quot;ok&quot;}
+</code></pre>
+<p>Três ideias para fixar:</p>
+<ul>
+<li><strong><code>TestClient</code></strong> roda a app <em>dentro do processo de teste</em>. Não precisa de servidor nem de porta livre — por isso os testes rodam em ~0.2s e funcionam igual na sua máquina e na CI.</li>
+<li><strong>Um teste = um comportamento prometido.</strong> Se alguém mudar o código e quebrar a promessa, o teste grita.</li>
+<li><strong><code>assert</code> é a checagem.</strong> A linha <code>r = client.get(...)</code> só monta a cena; o teste vale pelo <code>assert</code>.</li>
+</ul>
+<p>O que cada um garante:</p>
+<table>
+<thead>
+<tr>
+<th>Teste</th>
+<th>Promessa que ele protege</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test_root</code></td>
+<td>a API responde e se identifica (app, versão, host, storage)</td>
+</tr>
+<tr>
+<td><code>test_health_memory</code></td>
+<td>sem banco configurado, <code>/health</code> diz que está tudo bem</td>
+</tr>
+<tr>
+<td><code>test_notes_roundtrip</code></td>
+<td>uma nota criada via POST aparece no GET (ida e volta inteira)</td>
+</tr>
+<tr>
+<td><code>test_error_always_fails_with_rate_1</code></td>
+<td><code>rate=1</code> sempre quebra — o simulador de erro funciona</td>
+</tr>
+<tr>
+<td><code>test_error_never_fails_with_rate_0</code></td>
+<td><code>rate=0</code> nunca quebra — o simulador não vaza erro quando não pedido</td>
+</tr>
+<tr>
+<td><code>test_metrics_exposed</code></td>
+<td><code>/metrics</code> existe e expõe <code>http_requests_total</code> (o que o Prometheus lê)</td>
+</tr>
+</tbody>
+</table>
+<p>Experimento: quebre a promessa de propósito. Mude <code>"status": "ok"</code> para <code>"status": "up"</code> em <code>src/main.py</code>, rode <code>pytest</code> de novo e veja qual teste reclama — depois desfaça. Esse ciclo "mudei → teste gritou → entendi o contrato" é exatamente o que a CI vai fazer automaticamente na Fase 5.</p>
 <h2>Perguntas</h2>
 <ol>
 <li>Reinicie o uvicorn e liste as notas de novo. Por que sumiram?</li>
 <li>O que o endpoint <code>/metrics</code> mostra? Chame <code>/error</code> três vezes e olhe de novo.</li>
-<li>Rode <code>pytest -v</code>. O que cada teste garante?</li>
 </ol>
 <div class="phase-done" id="phase-done"></div>
 <footer-nav>

@@ -45,6 +45,7 @@ cloud-lab/
 | Rota | O que faz |
 |---|---|
 | `GET /` | versão, hostname (para ver o balanceamento), tipo de storage |
+| `GET /ui` | painel visual: notas, botões de erro/lentidão, saúde e latência ao vivo |
 | `GET /health` | 200 se ok, 503 se o banco estiver fora |
 | `GET /metrics` | métricas Prometheus (não exposto pelo nginx nem pelo ALB) |
 | `GET/POST /notes` | CRUD mínimo: Postgres no local, memória na nuvem |
