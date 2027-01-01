@@ -2,11 +2,42 @@
 
 A regra principal: **é uma aplicação só, do começo ao fim**. Cada fase adiciona uma camada em volta da mesma API, então a energia vai para a camada nova e não para entender um projeto novo.
 
+## Subindo a aplicação
+
+Tudo roda em Docker — não precisa instalar Python nem nada na máquina além do Docker Desktop.
+
+**Só a API:**
+
+```bash
+docker build -t cloud-lab:local app
+docker run -d --name api -p 8000:8000 cloud-lab:local
+```
+
+→ http://localhost:8000/ui · http://localhost:8000/docs
+
+**Stack completa** (app + Postgres + nginx + Grafana + Prometheus):
+
+```bash
+cd local
+cp .env.example .env     # preencha as duas senhas
+docker compose up -d --build
+```
+
+| Onde | URL |
+|---|---|
+| Painel da app | http://localhost:8080/ui |
+| API (via nginx) | http://localhost:8080 |
+| Grafana | http://localhost:3000 (admin + senha do `.env`) |
+| Prometheus | http://localhost:9090 |
+| Alertmanager | http://localhost:9093 |
+
+Para derrubar tudo: `docker compose down` (mantém os dados) · `docker compose down -v` (**apaga os dados**).
+
 ## Roteiro
 
 | Fase | Tema | Onde | Custo |
 |---|---|---|---|
-| [0](exercicios/00-preparacao.md) | Ferramentas, HTTP, portas, a API sem Docker | local | grátis |
+| [0](exercicios/00-preparacao.md) | Ferramentas, HTTP, portas, primeiro contato com a API | local | grátis |
 | [1](exercicios/01-containers.md) | Dockerfile, camadas, compose, escala | local | grátis |
 | [2](exercicios/02-observabilidade.md) | Prometheus, PromQL, Grafana, alertas | local | grátis |
 | [3](exercicios/03-orquestracao.md) | Swarm (rápido) e Kubernetes com kind | local | grátis |

@@ -8,7 +8,7 @@
 |---|---|---|
 | Git | versionar tudo | `git --version` |
 | Docker Desktop (ou Docker Engine no Linux) | containers | `docker run hello-world` |
-| Python 3.12 | rodar a API fora do container | `python3 --version` |
+| Python 3.12 | opcional (a API roda dentro do container) | `python3 --version` |
 | Editor (Antigravity ou Neovim) | editor | — |
 | kind + kubectl | Kubernetes local (Fase 3) | `kind version` |
 | Terraform 1.10+ | IaC (Fase 6) | `terraform version` |
@@ -46,13 +46,12 @@ Dica de ouro para o lab: uma aba para a app/logs, um painel dividido para `curl`
 - **DNS:** como um nome vira IP. Dentro do Docker existe um DNS próprio: é assim que a app encontra `db`.
 - **Variáveis de ambiente:** como configurar um programa sem mudar o código.
 
-## Primeiro contato com a API (sem Docker)
+## Primeiro contato com a API
 
 ```bash
-cd app
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
-uvicorn src.main:app --reload
+docker build -t cloud-lab:local app
+docker run -d --name api -p 8000:8000 cloud-lab:local
+docker logs -f api    # Ctrl+C sai, o container continua rodando
 ```
 
 Teste em outro terminal:
@@ -72,7 +71,12 @@ Abra também:
 
 ## Como os testes funcionam
 
-Rode `pytest -v` dentro de `app/`. Você verá 6 testes passando. Abra `tests/test_api.py` — ele tem ~40 linhas e segue sempre o mesmo esqueleto:
+```bash
+docker build --target test -t cloud-lab:test app
+docker run --rm cloud-lab:test
+```
+
+Os testes executam **dentro de um container**, num estágio separado da imagem (`--target test`): as dependências de dev (pytest, httpx) ficam nessa imagem e nunca chegam à de produção. Você verá 6 testes passando. Abra `tests/test_api.py` — ele tem ~40 linhas e segue sempre o mesmo esqueleto:
 
 ```python
 client = TestClient(app)   # sobe a app em memória, sem uvicorn, sem porta
@@ -100,9 +104,9 @@ O que cada um garante:
 | `test_error_never_fails_with_rate_0` | `rate=0` nunca quebra — o simulador não vaza erro quando não pedido |
 | `test_metrics_exposed` | `/metrics` existe e expõe `http_requests_total` (o que o Prometheus lê) |
 
-Experimento: quebre a promessa de propósito. Mude `"status": "ok"` para `"status": "up"` em `src/main.py`, rode `pytest` de novo e veja qual teste reclama — depois desfaça. Esse ciclo "mudei → teste gritou → entendi o contrato" é exatamente o que a CI vai fazer automaticamente na Fase 5.
+Experimento: quebre a promessa de propósito. Mude `"status": "ok"` para `"status": "up"` em `src/main.py`, rebuilde a imagem de teste, rode de novo e veja qual teste reclama — depois desfaça. Esse ciclo "mudei → teste gritou → entendi o contrato" é exatamente o que a CI vai fazer automaticamente na Fase 5.
 
 ## Perguntas
 
-1. Reinicie o uvicorn e liste as notas de novo. Por que sumiram?
+1. Rode `docker restart api` e liste as notas de novo. Por que sumiram?
 2. O que o endpoint `/metrics` mostra? Chame `/error` três vezes e olhe de novo.

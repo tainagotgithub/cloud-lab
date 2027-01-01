@@ -129,7 +129,7 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 </tr>
 <tr>
 <td>Python 3.12</td>
-<td>rodar a API fora do container</td>
+<td>opcional (a API roda dentro do container)</td>
 <td><code>python3 --version</code></td>
 </tr>
 <tr>
@@ -234,11 +234,10 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <li><strong>DNS:</strong> como um nome vira IP. Dentro do Docker existe um DNS próprio: é assim que a app encontra <code>db</code>.</li>
 <li><strong>Variáveis de ambiente:</strong> como configurar um programa sem mudar o código.</li>
 </ul>
-<h2>Primeiro contato com a API (sem Docker)</h2>
-<pre><code class="language-bash">cd app
-python3 -m venv .venv &amp;&amp; source .venv/bin/activate
-pip install -r requirements-dev.txt
-uvicorn src.main:app --reload
+<h2>Primeiro contato com a API</h2>
+<pre><code class="language-bash">docker build -t cloud-lab:local app
+docker run -d --name api -p 8000:8000 cloud-lab:local
+docker logs -f api    # Ctrl+C sai, o container continua rodando
 </code></pre>
 <p>Teste em outro terminal:</p>
 <pre><code class="language-bash">curl localhost:8000/
@@ -253,7 +252,10 @@ curl localhost:8000/metrics | head -30
 <li><code>http://localhost:8000/ui</code> — o painel visual do lab: crie notas, clique nos botões de <code>/slow</code> e <code>/error</code> e veja a latência e os erros em tempo real. É o mesmo conjunto de rotas, só que dá para <em>ver</em></li>
 </ul>
 <h2>Como os testes funcionam</h2>
-<p>Rode <code>pytest -v</code> dentro de <code>app/</code>. Você verá 6 testes passando. Abra <code>tests/test_api.py</code> — ele tem ~40 linhas e segue sempre o mesmo esqueleto:</p>
+<pre><code class="language-bash">docker build --target test -t cloud-lab:test app
+docker run --rm cloud-lab:test
+</code></pre>
+<p>Os testes executam <strong>dentro de um container</strong>, num estágio separado da imagem (<code>--target test</code>): as dependências de dev (pytest, httpx) ficam nessa imagem e nunca chegam à de produção. Você verá 6 testes passando. Abra <code>tests/test_api.py</code> — ele tem ~40 linhas e segue sempre o mesmo esqueleto:</p>
 <pre><code class="language-python">client = TestClient(app)   # sobe a app em memória, sem uvicorn, sem porta
 
 def test_health_memory():
@@ -302,10 +304,10 @@ def test_health_memory():
 </tr>
 </tbody>
 </table>
-<p>Experimento: quebre a promessa de propósito. Mude <code>"status": "ok"</code> para <code>"status": "up"</code> em <code>src/main.py</code>, rode <code>pytest</code> de novo e veja qual teste reclama — depois desfaça. Esse ciclo "mudei → teste gritou → entendi o contrato" é exatamente o que a CI vai fazer automaticamente na Fase 5.</p>
+<p>Experimento: quebre a promessa de propósito. Mude <code>"status": "ok"</code> para <code>"status": "up"</code> em <code>src/main.py</code>, rebuilde a imagem de teste, rode de novo e veja qual teste reclama — depois desfaça. Esse ciclo "mudei → teste gritou → entendi o contrato" é exatamente o que a CI vai fazer automaticamente na Fase 5.</p>
 <h2>Perguntas</h2>
 <ol>
-<li>Reinicie o uvicorn e liste as notas de novo. Por que sumiram?</li>
+<li>Rode <code>docker restart api</code> e liste as notas de novo. Por que sumiram?</li>
 <li>O que o endpoint <code>/metrics</code> mostra? Chame <code>/error</code> três vezes e olhe de novo.</li>
 </ol>
 <div class="phase-done" id="phase-done"></div>

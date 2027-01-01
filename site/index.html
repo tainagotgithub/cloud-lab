@@ -107,6 +107,49 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <main>
 <h1>cloud-lab </h1>
 <p>A regra principal: <strong>é uma aplicação só, do começo ao fim</strong>. Cada fase adiciona uma camada em volta da mesma API, então a energia vai para a camada nova e não para entender um projeto novo.</p>
+<h2>Subindo a aplicação</h2>
+<p>Tudo roda em Docker — não precisa instalar Python nem nada na máquina além do Docker Desktop.</p>
+<p><strong>Só a API:</strong></p>
+<pre><code class="language-bash">docker build -t cloud-lab:local app
+docker run -d --name api -p 8000:8000 cloud-lab:local
+</code></pre>
+<p>→ http://localhost:8000/ui · http://localhost:8000/docs</p>
+<p><strong>Stack completa</strong> (app + Postgres + nginx + Grafana + Prometheus):</p>
+<pre><code class="language-bash">cd local
+cp .env.example .env     # preencha as duas senhas
+docker compose up -d --build
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Onde</th>
+<th>URL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Painel da app</td>
+<td>http://localhost:8080/ui</td>
+</tr>
+<tr>
+<td>API (via nginx)</td>
+<td>http://localhost:8080</td>
+</tr>
+<tr>
+<td>Grafana</td>
+<td>http://localhost:3000 (admin + senha do <code>.env</code>)</td>
+</tr>
+<tr>
+<td>Prometheus</td>
+<td>http://localhost:9090</td>
+</tr>
+<tr>
+<td>Alertmanager</td>
+<td>http://localhost:9093</td>
+</tr>
+</tbody>
+</table>
+<p>Para derrubar tudo: <code>docker compose down</code> (mantém os dados) · <code>docker compose down -v</code> (<strong>apaga os dados</strong>).</p>
 <h2>Roteiro</h2>
 <table>
 <thead>
@@ -120,7 +163,7 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <tbody>
 <tr>
 <td><a href="exercicios/00-preparacao.md">0</a></td>
-<td>Ferramentas, HTTP, portas, a API sem Docker</td>
+<td>Ferramentas, HTTP, portas, primeiro contato com a API</td>
 <td>local</td>
 <td>grátis</td>
 </tr>

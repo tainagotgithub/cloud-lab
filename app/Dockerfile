@@ -5,6 +5,17 @@ WORKDIR /build
 COPY requirements.txt .
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
+# ---------- Estágio de teste: deps de dev + testes (não vai para produção) ----------
+FROM python:3.12-slim AS test
+
+WORKDIR /app
+COPY requirements.txt requirements-dev.txt .
+RUN pip install --no-cache-dir -r requirements-dev.txt
+COPY src ./src
+COPY tests ./tests
+COPY pyproject.toml .
+CMD ["pytest", "-v"]
+
 # ---------- Estágio 2: imagem final, só o necessário ----------
 FROM python:3.12-slim
 
