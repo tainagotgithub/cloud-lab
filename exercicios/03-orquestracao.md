@@ -1,6 +1,16 @@
 # Fase 3 — Orquestração
 
-**Objetivo:** sair de "eu subo containers" para "eu declaro o estado desejado e alguém garante".
+**Objetivo:** sair de "eu subo os containers na mão" para "eu descrevo o estado que quero e o orquestrador garante".
+
+## O que é um orquestrador?
+
+Até agora, você gerenciava cada container um por um. Um **orquestrador** inverte isso: você declara o estado desejado ("quero 3 réplicas da app, sempre saudáveis") e ele trabalha 24h para manter a realidade igual à declaração:
+
+- Um container cai? Ele sobe outro no lugar.
+- Quer mais réplicas? Ele cria.
+- Versão nova? Ele troca uma por uma, sem derrubar o serviço.
+
+Esse modelo é o **estado desejado** (desired state) — você descreve *o que quer*, não *como fazer*. O orquestrador fica num loop de reconciliação: "realidade == declaração?" e corrige quando diverge. É a ideia mais importante da fase — e ela reaparece no Kubernetes e na AWS com outros nomes.
 
 ## 3.1 Docker Swarm (sessão curta, ~1h)
 
@@ -16,15 +26,17 @@ for i in $(seq 1 10); do curl -s localhost:8081/ | grep -o '"host":"[^"]*"'; don
 ```
 
 **Experimentos:**
-1. **Autocura:** `docker ps`, pegue o ID de um container da app e rode `docker kill <id>`. Rode `docker service ps lab_app` em seguida. O que aconteceu?
-2. **Rolling update:** mude `APP_VERSION` para `swarm-v2` no `stack.yml` e rode o `deploy` de novo. Em outro terminal deixe rodando `while true; do curl -s localhost:8081/ | grep -o '"version":"[^"]*"'; sleep 0.5; done`. Alguma requisição falhou?
+1. **Autocura:** `docker ps`, pegue o ID de um container da app e rode `docker kill <id>`. Rode `docker service ps lab_app` em seguida. O que aconteceu? (O orquestrador viu "3 declaradas, 2 rodando" e criou uma réplica nova em segundos)
+2. **Rolling update:** mude `APP_VERSION` para `swarm-v2` no `stack.yml` e rode o `deploy` de novo. Em outra divisão do Ghostty deixe rodando `while true; do curl -s localhost:8081/ | grep -o '"version":"[^"]*"'; sleep 0.5; done`. Alguma requisição falhou? (A configuração `start-first` sobe a réplica nova *antes* de derrubar a velha)
 3. **Escala:** `docker service scale lab_app=5`
 
 Para sair: `docker stack rm lab && docker swarm leave --force`
 
-> O Swarm é simples e didático, mas quase não é usado hoje. O que importa daqui são os conceitos de estado desejado, réplicas e rolling update, porque são os mesmos no Kubernetes e no ECS.
+> O Swarm é simples e didático, mas quase não é usado hoje. O que vale daqui são os conceitos de estado desejado, réplicas e rolling update — são exatamente os mesmos no Kubernetes e no ECS.
 
 ## 3.2 Kubernetes local com kind
+
+O **kind** monta um cluster Kubernetes dentro de containers — perfeito para praticar sem pagar nada.
 
 ```bash
 cd local/k8s
@@ -37,12 +49,14 @@ kubectl -n cloud-lab get pods -o wide -w
 kubectl -n cloud-lab port-forward svc/app 8082:80
 ```
 
+Termos novos, em tradução rápida: **pod** = a unidade que roda (o container e seus sidecars); **Deployment** = a declaração do estado desejado ("3 pods assim"); **Service** = o endpoint estável que distribui o tráfego entre os pods; **probes** = os dois tipos de health check — *readiness* ("pode receber tráfego?") e *liveness* ("está viva ou travada?").
+
 **Experimentos:**
-1. `kubectl -n cloud-lab delete pod <um-pod>`: o que o Deployment faz?
-2. Mude `APP_VERSION` no ConfigMap e rode `kubectl apply`. A versão mudou nos pods? Por quê? (dica: `kubectl -n cloud-lab rollout restart deploy/app`)
-3. Quebre o `readinessProbe` (troque o path para `/nao-existe`), aplique e veja `kubectl -n cloud-lab rollout status deploy/app`. Graças ao `maxUnavailable: 0`, o serviço caiu ou não?
-4. `kubectl -n cloud-lab rollout undo deploy/app`
-5. `kubectl -n cloud-lab describe pod <pod>`: leia a seção *Events* inteira.
+1. `kubectl -n cloud-lab delete pod <um-pod>`: o que o Deployment faz? (Ele vê "3 declarados, 2 rodando" e cria outro)
+2. Mude `APP_VERSION` no ConfigMap e rode `kubectl apply`. A versão mudou nos pods? Por quê? (dica: variáveis de ambiente só são lidas quando o pod *é criado*. `kubectl -n cloud-lab rollout restart deploy/app` recria os pods)
+3. Quebre o `readinessProbe` (troque o path para `/nao-existe`), aplique e veja `kubectl -n cloud-lab rollout status deploy/app`. Graças ao `maxUnavailable: 0`, o serviço caiu ou não? (O pod novo nunca fica Ready → nunca recebe tráfego → os antigos continuam servindo. Do lado de fora, ninguém percebe nada)
+4. `kubectl -n cloud-lab rollout undo deploy/app` — o rollback do Deployment
+5. `kubectl -n cloud-lab describe pod <pod>`: leia a seção *Events* inteira — é o histórico completo do que aconteceu com aquele pod
 
 Para sair: `kind delete cluster --name lab`
 
@@ -50,13 +64,13 @@ Para sair: `kind delete cluster --name lab`
 
 | Conceito | Compose | Swarm | Kubernetes | ECS (Fase 6) |
 |---|---|---|---|---|
-| Unidade que roda | container | task | pod | task |
-| Definição | service | service | Deployment | task definition + service |
-| Nº de cópias | `--scale` | `replicas` | `replicas` | `desired_count` |
-| Balanceamento | nginx | routing mesh | Service | ALB |
-| Healthcheck | `HEALTHCHECK` | `HEALTHCHECK` | probes | health check do target group |
+| A unidade que roda | container | task | pod | task |
+| O estado desejado | service | service | Deployment | task definition + service |
+| Quantas réplicas | `--scale` | `replicas` | `replicas` | `desired_count` |
+| Quem distribui | nginx | routing mesh | Service | ALB |
+| O health check | `HEALTHCHECK` | `HEALTHCHECK` | probes | health check do target group |
 
 ## ✅ Pronto quando você conseguir explicar
-- o que é "estado desejado" e quem fica reconciliando
-- a diferença entre liveness e readiness
-- como um rolling update evita queda
+- o que é "estado desejado" e quem reconcilia a realidade com ele
+- a diferença entre liveness (está viva?) e readiness (pode receber tráfego?)
+- como o rolling update acontece sem o serviço cair

@@ -1,6 +1,6 @@
-# cloud-lab ☁️
+# cloud-lab
 
-A regra principal: **é uma aplicação só, do começo ao fim**. Cada fase adiciona uma camada em volta da mesma API, então a energia vai para a camada nova e não para entender um projeto novo.
+A regra principal: **é uma aplicação só, do começo ao fim**. Cada fase adiciona uma camada nova em volta da mesma API — você nunca precisa aprender um projeto novo, só a ferramenta nova.
 
 ## Subindo a aplicação
 
@@ -15,7 +15,7 @@ docker run -d --name api -p 8000:8000 cloud-lab:local
 
 → http://localhost:8000/ui · http://localhost:8000/docs
 
-**Stack completa** (app + Postgres + nginx + Grafana + Prometheus):
+**A stack completa** (app + banco de dados + nginx + Grafana e Prometheus):
 
 ```bash
 cd local
@@ -26,58 +26,54 @@ docker compose up -d --build
 | Onde | URL |
 |---|---|
 | Painel da app | http://localhost:8080/ui |
-| API (via nginx) | http://localhost:8080 |
+| API (atrás do nginx) | http://localhost:8080 |
 | Grafana | http://localhost:3000 (admin + senha do `.env`) |
 | Prometheus | http://localhost:9090 |
 | Alertmanager | http://localhost:9093 |
 
-Para derrubar tudo: `docker compose down` (mantém os dados) · `docker compose down -v` (**apaga os dados**).
+Para desligar tudo: `docker compose down` (mantém os dados) · `docker compose down -v` (**apaga tudo, inclusive as notas**).
 
 ## Documentação do lab
 
-Os exercícios ficam em `site/` como páginas interativas (checklists, copiar comandos, progresso salvo no navegador). Para abrir de novo depois de fechar a aba:
+Os exercícios ficam em `site/` como páginas interativas (checklists que salvam progresso, botão de copiar nos comandos). Para abrir de novo depois de fechar a aba:
 
-- **Clique duplo** em `abrir-docs.command` na raiz do projeto, ou
+- **Clique duplo** em `abrir-docs.command` na pasta do projeto, ou
 - `open site/index.html` no terminal, ou
 - abra o arquivo `site/index.html` direto no Finder
 
 Se editar os `.md` em `exercicios/`, regenere o site com `python3 tools/build_site.py`.
 
-## Roteiro
+## O mapa da jornada
 
-| Fase | Tema | Onde | Custo |
+| Fase | O que você aprende | Onde | Custa? |
 |---|---|---|---|
-| [0](exercicios/00-preparacao.md) | Ferramentas, HTTP, portas, primeiro contato com a API | local | grátis |
-| [1](exercicios/01-containers.md) | Dockerfile, camadas, compose, escala | local | grátis |
-| [2](exercicios/02-observabilidade.md) | Prometheus, PromQL, Grafana, alertas | local | grátis |
-| [3](exercicios/03-orquestracao.md) | Swarm (rápido) e Kubernetes com kind | local | grátis |
-| [4](exercicios/04-quebra-e-conserta.md) | Investigação de incidentes | local | grátis |
-| [5](exercicios/05-ci.md) | GitHub Actions: testes, build, scan | GitHub | grátis |
-| [6](exercicios/06-aws.md) | Terraform + ECS Fargate + ALB + OIDC | AWS | créditos |
-| [7](exercicios/07-azure.md) | Terraform + Container Apps + OIDC | Azure | créditos |
+| [0](exercicios/00-preparacao.md) | as ferramentas, como a internet conversa (HTTP), portas, DNS | seu Mac | grátis |
+| [1](exercicios/01-containers.md) | empacotar a app numa imagem, subir a stack inteira | seu Mac | grátis |
+| [2](exercicios/02-observabilidade.md) | enxergar o que a app está fazendo: métricas, dashboards e alertas | seu Mac | grátis |
+| [3](exercicios/03-orquestracao.md) | um orquestrador que garante que a app nunca fique fora do ar | seu Mac | grátis |
+| [4](exercicios/04-quebra-e-conserta.md) | investigar incidentes: alguém quebra, você acha a causa | seu Mac | grátis |
+| [5](exercicios/05-ci.md) | CI no GitHub: testes e build automáticos a cada mudança | GitHub | grátis |
+| [6](exercicios/06-aws.md) | a app rodando na AWS, com infraestrutura em código (Terraform) | AWS | créditos |
+| [7](exercicios/07-azure.md) | a mesma app na Azure — mesmas ideias, outros nomes | Azure | créditos |
 
-Sugestão de ritmo: 1 a 2 sessões por fase. As fases 0 a 5 podem levar semanas sem gastar nada. **Só crie as contas de nuvem quando chegar nas fases 6 e 7**, porque os créditos têm prazo.
+Sugestão de ritmo: 1 a 2 sessões por fase. As fases 0 a 5 são de graça e podem durar semanas. **Só crie as contas de nuvem nas fases 6 e 7** — os créditos gratuitos têm validade.
 
-## Estrutura
+## O que tem dentro
 
 ```
 cloud-lab/
-├── app/                        # API FastAPI + Dockerfile (multi-stage) + testes
+├── app/                        # a API + Dockerfile + testes
 ├── local/
-│   ├── compose.yml             # app + postgres + nginx + prometheus + grafana + alertmanager + cadvisor
-│   ├── observability/          # configs, alertas e dashboard RED provisionado
+│   ├── compose.yml             # a stack inteira num arquivo só
+│   ├── observability/          # métricas, dashboards, alertas
 │   ├── swarm/stack.yml
-│   └── k8s/                    # kind + manifests
+│   └── k8s/                    # o Kubernetes local (kind) e seus manifests
 ├── infra/
-│   ├── aws/bootstrap/          # state S3, ECR, OIDC do GitHub, role, budget (1x, da máquina)
-│   ├── aws/app/                # VPC, ALB, ECS Fargate (pela CI)
-│   ├── azure/bootstrap/        # state, ACR, identidade, app registration OIDC, budget (1x)
-│   └── azure/app/              # Log Analytics, Container Apps (pela CI)
-├── .github/workflows/
-│   ├── ci.yml                  # lint, testes, build, Trivy, terraform validate
-│   ├── aws.yml                 # plan no PR; apply/destroy manual
-│   ├── azure.yml               # idem
-│   └── nightly-destroy.yml     # derruba tudo à meia-noite (rede de segurança)
+│   ├── aws/bootstrap/          # a base na AWS (1x, da sua máquina)
+│   ├── aws/app/                # a infra da app na AWS (aplicada pela CI)
+│   ├── azure/bootstrap/        # idem na Azure
+│   └── azure/app/              # idem
+├── .github/workflows/          # CI/CD: testar, buildar, deploy, destroy
 └── exercicios/                 # um roteiro por fase
 ```
 
@@ -85,19 +81,18 @@ cloud-lab/
 
 | Rota | O que faz |
 |---|---|
-| `GET /` | versão, hostname (para ver o balanceamento), tipo de storage |
-| `GET /ui` | painel visual: notas, botões de erro/lentidão, saúde e latência ao vivo |
-| `GET /health` | 200 se ok, 503 se o banco estiver fora |
-| `GET /metrics` | métricas Prometheus (não exposto pelo nginx nem pelo ALB) |
-| `GET/POST /notes` | cria e lista notas — o C e o R do CRUD (conceito na [fase 0](exercicios/00-preparacao.md)). Onde elas ficam? A app decide pelo `DATABASE_URL`: com a variável → Postgres (compose local); sem ela → memória (nuvem, para não pagar banco gerenciado) |
-| `GET /slow?seconds=N` | simula latência |
-| `GET /error?rate=0.3` | simula erro 500 em 30% das chamadas |
+| `GET /` | retorna versão, hostname (para ver o balanceamento entre réplicas) e o storage em uso |
+| `GET /ui` | interface visual: criar notas, gerar erro/latência, ver saúde e latência ao vivo |
+| `GET /health` | `200` se está tudo bem, `503` se o banco está fora |
+| `GET /metrics` | métricas para o Prometheus (bloqueada no nginx de propósito) |
+| `GET/POST /notes` | cria e lista notas — o C e o R do CRUD (conceito na [fase 0](exercicios/00-preparacao.md)). Onde elas ficam? A app decide pelo `DATABASE_URL`: com a variável → Postgres; sem ela → memória (na nuvem, para não pagar banco gerenciado) |
+| `GET /slow?seconds=N` | responde devagar de propósito, para observar o efeito |
+| `GET /error?rate=0.3` | falha em 30% das vezes, para observar o efeito |
 
-## Princípios de segurança do lab (que valem para a vida)
+## Regras de segurança do lab (que valem para a vida)
 
-- **Nenhuma credencial de longa duração.** A CI autentica na AWS e na Azure via OIDC. Não existe access key nem client secret em lugar nenhum.
-- **Menor privilégio.** A role da CI na AWS só mexe nos serviços do lab, na região do lab, e só cria roles com prefixo `cloud-lab-ecs-*`. Na Azure, `Contributor` só no resource group da app.
-- **Nada aberto para a internet inteira.** ALB e Container Apps aceitam só os IPs em `ALLOWED_CIDRS`, e o Terraform recusa `0.0.0.0/0`.
-- **Segredos fora do git.** `.env`, `*.tfvars` e state estão no `.gitignore`.
-- **Alerta de orçamento** nas duas nuvens, criado no bootstrap.
-
+- **Nenhuma credencial de longa duração.** A CI se autentica nas nuvens com identidade temporária (OIDC), não com access keys.
+- **Menor privilégio.** A role da AWS só pode mexer nos recursos do lab. Na Azure, só no resource group do lab.
+- **Nada aberto para o mundo.** O load balancer só aceita os IPs que você listar — e o Terraform se recusa a aplicar `0.0.0.0/0`.
+- **Segredos fora do git.** `.env` e `*.tfvars` nunca são commitados.
+- **Alerta de gasto.** As duas nuvens avisam por e-mail se a conta passar do limite.

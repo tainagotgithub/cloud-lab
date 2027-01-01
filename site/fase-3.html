@@ -106,7 +106,15 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <a href="fase-7.html" data-page="fase-7">Fase 7 — Azure<span class="done">✓</span></a></nav>
 <main>
 <h1>Fase 3 — Orquestração</h1>
-<p><strong>Objetivo:</strong> sair de "eu subo containers" para "eu declaro o estado desejado e alguém garante".</p>
+<p><strong>Objetivo:</strong> sair de "eu subo os containers na mão" para "eu descrevo o estado que quero e o orquestrador garante".</p>
+<h2>O que é um orquestrador?</h2>
+<p>Até agora, você gerenciava cada container um por um. Um <strong>orquestrador</strong> inverte isso: você declara o estado desejado ("quero 3 réplicas da app, sempre saudáveis") e ele trabalha 24h para manter a realidade igual à declaração:</p>
+<ul>
+<li>Um container cai? Ele sobe outro no lugar.</li>
+<li>Quer mais réplicas? Ele cria.</li>
+<li>Versão nova? Ele troca uma por uma, sem derrubar o serviço.</li>
+</ul>
+<p>Esse modelo é o <strong>estado desejado</strong> (desired state) — você descreve <em>o que quer</em>, não <em>como fazer</em>. O orquestrador fica num loop de reconciliação: "realidade == declaração?" e corrige quando diverge. É a ideia mais importante da fase — e ela reaparece no Kubernetes e na AWS com outros nomes.</p>
 <h2>3.1 Docker Swarm (sessão curta, ~1h)</h2>
 <pre><code class="language-bash">docker compose -f local/compose.yml down   # libera recursos
 docker swarm init
@@ -118,14 +126,15 @@ docker service ps lab_app
 for i in $(seq 1 10); do curl -s localhost:8081/ | grep -o '&quot;host&quot;:&quot;[^&quot;]*&quot;'; done
 </code></pre>
 <p><strong>Experimentos:</strong>
-1. <strong>Autocura:</strong> <code>docker ps</code>, pegue o ID de um container da app e rode <code>docker kill &lt;id&gt;</code>. Rode <code>docker service ps lab_app</code> em seguida. O que aconteceu?
-2. <strong>Rolling update:</strong> mude <code>APP_VERSION</code> para <code>swarm-v2</code> no <code>stack.yml</code> e rode o <code>deploy</code> de novo. Em outro terminal deixe rodando <code>while true; do curl -s localhost:8081/ | grep -o '"version":"[^"]*"'; sleep 0.5; done</code>. Alguma requisição falhou?
+1. <strong>Autocura:</strong> <code>docker ps</code>, pegue o ID de um container da app e rode <code>docker kill &lt;id&gt;</code>. Rode <code>docker service ps lab_app</code> em seguida. O que aconteceu? (O orquestrador viu "3 declaradas, 2 rodando" e criou uma réplica nova em segundos)
+2. <strong>Rolling update:</strong> mude <code>APP_VERSION</code> para <code>swarm-v2</code> no <code>stack.yml</code> e rode o <code>deploy</code> de novo. Em outra divisão do Ghostty deixe rodando <code>while true; do curl -s localhost:8081/ | grep -o '"version":"[^"]*"'; sleep 0.5; done</code>. Alguma requisição falhou? (A configuração <code>start-first</code> sobe a réplica nova <em>antes</em> de derrubar a velha)
 3. <strong>Escala:</strong> <code>docker service scale lab_app=5</code></p>
 <p>Para sair: <code>docker stack rm lab &amp;&amp; docker swarm leave --force</code></p>
 <blockquote>
-<p>O Swarm é simples e didático, mas quase não é usado hoje. O que importa daqui são os conceitos de estado desejado, réplicas e rolling update, porque são os mesmos no Kubernetes e no ECS.</p>
+<p>O Swarm é simples e didático, mas quase não é usado hoje. O que vale daqui são os conceitos de estado desejado, réplicas e rolling update — são exatamente os mesmos no Kubernetes e no ECS.</p>
 </blockquote>
 <h2>3.2 Kubernetes local com kind</h2>
+<p>O <strong>kind</strong> monta um cluster Kubernetes dentro de containers — perfeito para praticar sem pagar nada.</p>
 <pre><code class="language-bash">cd local/k8s
 kind create cluster --name lab --config kind-config.yml
 kubectl get nodes
@@ -135,12 +144,13 @@ kubectl apply -f app.yml
 kubectl -n cloud-lab get pods -o wide -w
 kubectl -n cloud-lab port-forward svc/app 8082:80
 </code></pre>
+<p>Termos novos, em tradução rápida: <strong>pod</strong> = a unidade que roda (o container e seus sidecars); <strong>Deployment</strong> = a declaração do estado desejado ("3 pods assim"); <strong>Service</strong> = o endpoint estável que distribui o tráfego entre os pods; <strong>probes</strong> = os dois tipos de health check — <em>readiness</em> ("pode receber tráfego?") e <em>liveness</em> ("está viva ou travada?").</p>
 <p><strong>Experimentos:</strong>
-1. <code>kubectl -n cloud-lab delete pod &lt;um-pod&gt;</code>: o que o Deployment faz?
-2. Mude <code>APP_VERSION</code> no ConfigMap e rode <code>kubectl apply</code>. A versão mudou nos pods? Por quê? (dica: <code>kubectl -n cloud-lab rollout restart deploy/app</code>)
-3. Quebre o <code>readinessProbe</code> (troque o path para <code>/nao-existe</code>), aplique e veja <code>kubectl -n cloud-lab rollout status deploy/app</code>. Graças ao <code>maxUnavailable: 0</code>, o serviço caiu ou não?
-4. <code>kubectl -n cloud-lab rollout undo deploy/app</code>
-5. <code>kubectl -n cloud-lab describe pod &lt;pod&gt;</code>: leia a seção <em>Events</em> inteira.</p>
+1. <code>kubectl -n cloud-lab delete pod &lt;um-pod&gt;</code>: o que o Deployment faz? (Ele vê "3 declarados, 2 rodando" e cria outro)
+2. Mude <code>APP_VERSION</code> no ConfigMap e rode <code>kubectl apply</code>. A versão mudou nos pods? Por quê? (dica: variáveis de ambiente só são lidas quando o pod <em>é criado</em>. <code>kubectl -n cloud-lab rollout restart deploy/app</code> recria os pods)
+3. Quebre o <code>readinessProbe</code> (troque o path para <code>/nao-existe</code>), aplique e veja <code>kubectl -n cloud-lab rollout status deploy/app</code>. Graças ao <code>maxUnavailable: 0</code>, o serviço caiu ou não? (O pod novo nunca fica Ready → nunca recebe tráfego → os antigos continuam servindo. Do lado de fora, ninguém percebe nada)
+4. <code>kubectl -n cloud-lab rollout undo deploy/app</code> — o rollback do Deployment
+5. <code>kubectl -n cloud-lab describe pod &lt;pod&gt;</code>: leia a seção <em>Events</em> inteira — é o histórico completo do que aconteceu com aquele pod</p>
 <p>Para sair: <code>kind delete cluster --name lab</code></p>
 <h2>Tabela para preencher</h2>
 <table>
@@ -155,35 +165,35 @@ kubectl -n cloud-lab port-forward svc/app 8082:80
 </thead>
 <tbody>
 <tr>
-<td>Unidade que roda</td>
+<td>A unidade que roda</td>
 <td>container</td>
 <td>task</td>
 <td>pod</td>
 <td>task</td>
 </tr>
 <tr>
-<td>Definição</td>
+<td>O estado desejado</td>
 <td>service</td>
 <td>service</td>
 <td>Deployment</td>
 <td>task definition + service</td>
 </tr>
 <tr>
-<td>Nº de cópias</td>
+<td>Quantas réplicas</td>
 <td><code>--scale</code></td>
 <td><code>replicas</code></td>
 <td><code>replicas</code></td>
 <td><code>desired_count</code></td>
 </tr>
 <tr>
-<td>Balanceamento</td>
+<td>Quem distribui</td>
 <td>nginx</td>
 <td>routing mesh</td>
 <td>Service</td>
 <td>ALB</td>
 </tr>
 <tr>
-<td>Healthcheck</td>
+<td>O health check</td>
 <td><code>HEALTHCHECK</code></td>
 <td><code>HEALTHCHECK</code></td>
 <td>probes</td>
@@ -193,9 +203,9 @@ kubectl -n cloud-lab port-forward svc/app 8082:80
 </table>
 <h2> Pronto quando você conseguir explicar</h2>
 <ul>
-<li>o que é "estado desejado" e quem fica reconciliando</li>
-<li>a diferença entre liveness e readiness</li>
-<li>como um rolling update evita queda</li>
+<li>o que é "estado desejado" e quem reconcilia a realidade com ele</li>
+<li>a diferença entre liveness (está viva?) e readiness (pode receber tráfego?)</li>
+<li>como o rolling update acontece sem o serviço cair</li>
 </ul>
 <div class="phase-done" id="phase-done"></div>
 <footer-nav>

@@ -106,27 +106,27 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <a href="fase-7.html" data-page="fase-7">Fase 7 — Azure<span class="done">✓</span></a></nav>
 <main>
 <h1>Fase 2 — Observabilidade</h1>
-<p><strong>Objetivo:</strong> entender métricas, consultas, dashboards e alertas montando tudo na mão, sem ferramenta paga.</p>
-<p><strong>Antes de começar:</strong> a stack do compose precisa estar no ar (<code>cd local &amp;&amp; docker compose up -d --build</code>). Confira com <code>docker compose ps</code> — deve ter 7 serviços <code>Up</code>.</p>
-<p>Três portas para memorizar:</p>
+<p><strong>Objetivo:</strong> aprender a <em>enxergar</em> o que a app está fazendo — métricas, dashboards e alertas — sem nenhuma ferramenta paga.</p>
+<p><strong>Antes de começar:</strong> a stack do compose precisa estar no ar (<code>cd local &amp;&amp; docker compose up -d --build</code>). Confira com <code>docker compose ps</code> — devem aparecer 7 serviços <code>Up</code>.</p>
+<p>Três endereços para decorar:</p>
 <table>
 <thead>
 <tr>
 <th>Ferramenta</th>
 <th>URL</th>
-<th>O que é</th>
+<th>O que ela é</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Prometheus</td>
 <td>http://localhost:9090</td>
-<td>o banco de dados de métricas (ele <em>coleta e guarda</em>)</td>
+<td>coleta e armazena as métricas</td>
 </tr>
 <tr>
 <td>Grafana</td>
 <td>http://localhost:3000</td>
-<td>os gráficos (ele <em>mostra</em> — login <code>admin</code> + a senha <code>GRAFANA_ADMIN_PASSWORD</code> do seu <code>local/.env</code>)</td>
+<td>os dashboards — login <code>admin</code> + a senha <code>GRAFANA_ADMIN_PASSWORD</code> do seu <code>local/.env</code></td>
 </tr>
 <tr>
 <td>Alertmanager</td>
@@ -140,25 +140,25 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 </blockquote>
 <hr />
 <h2>2.1 Como a métrica chega até o gráfico</h2>
-<p>Antes de clicar em qualquer coisa, entenda o caminho — ele é sempre o mesmo, em qualquer empresa:</p>
-<pre><code>app expõe /metrics  →  Prometheus puxa (scrape) a cada 15s  →  Grafana pergunta (PromQL)  →  painel
+<p>Antes de clicar, entenda o caminho — é sempre o mesmo, em qualquer empresa:</p>
+<pre><code>a app expõe seus números em /metrics  →  o Prometheus coleta a cada 15s (scrape)  →  o Grafana consulta (PromQL)  →  gráfico
 </code></pre>
-<p><strong>Veja a matéria-prima.</strong> A app publica as métricas dela como texto puro em <code>/metrics</code>. Olhe:</p>
+<p><strong>Veja a matéria-prima.</strong> A app publica as métricas como texto puro em <code>/metrics</code>. Olhe:</p>
 <pre><code class="language-bash">docker compose exec app python -c &quot;import urllib.request;print(urllib.request.urlopen('http://localhost:8000/metrics').read().decode()[:1500])&quot;
 </code></pre>
 <p>Você vai ver linhas como:</p>
 <pre><code>http_requests_total{method=&quot;GET&quot;,path=&quot;/notes&quot;,status=&quot;200&quot;} 42.0
 </code></pre>
-<p>Lendo as partes: nome da métrica → <em>labels</em> (o "endereço" da série: método, rota, status) → valor atual. Um <strong>counter</strong> assim só sobe — é um contador de eventos desde que a app ligou.</p>
-<p><strong>Veja o coletor.</strong> Abra http://localhost:9090/targets. Devem aparecer <code>cloud-lab-app</code> (um por réplica), <code>cadvisor</code> e <code>prometheus</code>, todos com estado <code>UP</code>. É aqui que o Prometheus confessa quem ele vigia e quando foi o último scrape.</p>
-<p><strong>Veja o consumidor.</strong> O Grafana não guarda nada — cada gráfico é uma <em>pergunta</em> (PromQL) feita ao Prometheus na hora.</p>
-<p><strong>Pergunta:</strong> o Prometheus <em>puxa</em> as métricas (pull). O Datadog Agent, por exemplo, coleta localmente e <em>empurra</em> para a nuvem (push). Qual é a vantagem de cada modelo? (Dica: pense em quem sabe que a app <strong>devia</strong> existir quando ela some.)</p>
+<p>Lendo as partes: nome da métrica → <em>labels</em> (as dimensões da série: método, rota, status) → o valor atual. Um <strong>counter</strong> assim só cresce — é um acumulado, nunca diminui.</p>
+<p><strong>Veja a coleta.</strong> Abra http://localhost:9090/targets. Devem aparecer <code>cloud-lab-app</code> (um por réplica), <code>cadvisor</code> e <code>prometheus</code>, todos <code>UP</code>. É aqui que o Prometheus mostra quem ele monitora e quando foi o último scrape.</p>
+<p><strong>Veja a consulta.</strong> O Grafana não armazena nada — cada gráfico é uma <em>query</em> PromQL executada no Prometheus na hora.</p>
+<p><strong>Pergunta:</strong> o Prometheus <em>busca</em> as métricas (pull). O Datadog Agent, por exemplo, <em>envia</em> as métricas para a nuvem (push). Qual a vantagem de cada modelo? (Dica: se a app some, quem percebe primeiro — quem coleta ativamente ou quem espera receber?)</p>
 <hr />
 <h2>2.2 PromQL na prática</h2>
-<p>PromQL é a linguagem de consulta do Prometheus — pense "SQL para métricas". Vamos testar na mão:</p>
+<p>PromQL é a linguagem de consulta do Prometheus. Vamos testar na mão:</p>
 <ol>
 <li>
-<p><strong>Gere tráfego</strong> para ter o que medir. Deixe rodando em outro painel do Ghostty:
+<p><strong>Gere tráfego</strong> para ter o que medir. Deixe rodando em outra divisão do Ghostty:
    <code>bash
    hey -z 2m -c 5 http://localhost:8080/notes</code>
    (ou fique clicando nos botões do painel http://localhost:8080/ui)</p>
@@ -167,27 +167,27 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <p>Abra http://localhost:9090 e clique na aba <strong>Graph</strong> (ou <strong>Query</strong>).</p>
 </li>
 <li>
-<p>Cole cada query na caixa, aperte <strong>Enter/Execute</strong> e olhe o resultado — primeiro em modo <em>Table</em> (o número agora), depois em <em>Graph</em> (a linha no tempo):</p>
+<p>Cole cada query na caixa, aperte <strong>Enter/Execute</strong> e olhe — primeiro em modo <em>Table</em> (o valor agora), depois em <em>Graph</em> (a linha no tempo):</p>
 </li>
 </ol>
 <pre><code class="language-promql">http_requests_total
 </code></pre>
-<p>→ um monte de séries, uma para cada combinação de method/path/status. Os valores <strong>só crescem</strong>.</p>
+<p>→ várias séries, uma para cada combinação de método/rota/status. Os valores <strong>só crescem</strong> (é o acumulado).</p>
 <pre><code class="language-promql">rate(http_requests_total[1m])
 </code></pre>
-<p>→ agora aparece em requisições <strong>por segundo</strong>. O <code>rate()</code> pega o contador que só sobe e devolve "quanto cresceu por segundo na janela de 1 minuto".</p>
+<p>→ agora virou "requisições <strong>por segundo</strong>". O <code>rate()</code> pega o contador que só sobe e devolve "quanto subiu por segundo no último minuto".</p>
 <pre><code class="language-promql">sum by (path) (rate(http_requests_total[1m]))
 </code></pre>
-<p>→ soma todas as séries agrupando por rota. <code>sum by (X)</code> é o <code>GROUP BY</code> do PromQL.</p>
+<p>→ soma tudo agrupando por rota. <code>sum by (X)</code> = "agrupa por X e soma cada grupo".</p>
 <pre><code class="language-promql">sum(rate(http_requests_total{status=~&quot;5..&quot;}[1m])) / sum(rate(http_requests_total[1m]))
 </code></pre>
-<p>→ a <strong>taxa de erro</strong>: requisições com status 5xx divididas pelo total. <code>{status=~"5.."}</code> é regex — "qualquer status que comece com 5".</p>
+<p>→ a <strong>taxa de erro</strong>: requisições com status 5xx divididas pelo total. <code>{status=~"5.."}</code> quer dizer "qualquer status começando com 5".</p>
 <pre><code class="language-promql">histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))
 </code></pre>
 <p>→ o <strong>p95 de latência</strong>: "95% das requisições foram mais rápidas que esse valor".</p>
 <p><strong>Perguntas:</strong>
 - Por que <code>http_requests_total</code> só sobe? O que o <code>rate()</code> faz com ele?
-- O que é um <em>histogram</em>? Por que não dá para calcular p95 a partir de uma média? (Dica: 99 reqs de 10ms + 1 req de 10s — qual a média? qual o p95?)</p>
+- O que é um <em>histogram</em>? Por que não dá para descobrir o p95 olhando a média? (Dica: 99 requisições de 10ms + 1 de 10s — qual a média? E 95% das requisições demoraram quanto?)</p>
 <hr />
 <h2>2.3 O dashboard RED no Grafana</h2>
 <ol>
@@ -195,12 +195,12 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <li>No menu lateral, vá em <strong>Dashboards</strong>.</li>
 <li>Clique na pasta <strong>cloud-lab</strong> → abra <strong>cloud-lab — RED</strong>.</li>
 </ol>
-<p>Você verá três linhas de gráficos — é o padrão <strong>RED</strong>, o básico para qualquer serviço:</p>
+<p>Você verá três grupos de gráficos — é o padrão <strong>RED</strong>, o trio básico para monitorar qualquer serviço:</p>
 <table>
 <thead>
 <tr>
 <th>Letra</th>
-<th>Significa</th>
+<th>Mede</th>
 <th>Responde</th>
 </tr>
 </thead>
@@ -213,7 +213,7 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <tr>
 <td><strong>E</strong>rrors</td>
 <td>erros por segundo</td>
-<td>"está quebrando?"</td>
+<td>"está falhando?"</td>
 </tr>
 <tr>
 <td><strong>D</strong>uration</td>
@@ -222,7 +222,7 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 </tr>
 </tbody>
 </table>
-<p><strong>Teste ao vivo:</strong> deixe o dashboard aberto de um lado e o http://localhost:8080/ui do outro. Clique em <code>/error 50%</code> umas 10 vezes e veja o painel <strong>Errors</strong> subir (os gráficos atualizam a cada ~15s). Depois clique em <code>/slow 1.5s</code> e veja o painel <strong>Duration</strong>. É o trio causa → métrica → gráfico acontecendo na sua frente.</p>
+<p><strong>Teste ao vivo:</strong> deixe o dashboard aberto de um lado e o http://localhost:8080/ui do outro. Dispare <code>/error 50%</code> umas 10 vezes e veja o painel <strong>Errors</strong> subir (os gráficos atualizam a cada ~15s). Depois dispare <code>/slow 1.5s</code> e veja o painel <strong>Duration</strong>. É o tráfego virando métrica virando gráfico, ao vivo.</p>
 <p><strong>Exercício:</strong> criar um painel novo <strong>do zero</strong>, com "req/s só do <code>/notes</code>, separado por status":</p>
 <ol>
 <li><strong>Dashboards → New → New dashboard → Add visualization</strong></li>
@@ -230,30 +230,30 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <li>Na caixa de query, cole: <code>sum by (status) (rate(http_requests_total{path="/notes"}[1m]))</code></li>
 <li><strong>Apply</strong> e depois <strong>Save dashboard</strong></li>
 </ol>
-<p>Depois exporte o JSON (engrenagem → <em>JSON model</em>) e compare com o arquivo <code>local/observability/grafana/dashboards/cloud-lab.json</code> — aquele arquivo é o dashboard <strong>em código</strong>, é assim que ele já veio pronto (provisioning).</p>
+<p>Depois exporte o JSON (engrenagem → <em>JSON model</em>) e compare com <code>local/observability/grafana/dashboards/cloud-lab.json</code> — aquele arquivo é o dashboard <strong>definido em código</strong>, é assim que ele já veio pronto (provisioning).</p>
 <hr />
 <h2>2.4 Alertas</h2>
-<p>Alerta = uma query PromQL que fica rodando sozinha e "grita" quando a condição é verdadeira por tempo suficiente. As regras do lab estão em <code>local/observability/prometheus/alerts.yml</code> — abra o arquivo e olhe a estrutura de uma:</p>
-<pre><code class="language-yaml">- alert: HighErrorRate            # nome
-  expr: &lt;taxa de erro&gt; &gt; 0.05     # a condição (PromQL!)
-  for: 1m                         # tem que ser verdade por 1 minuto
-  labels: severity: warning       # etiqueta para rotear/classificar
-  annotations: summary: &quot;...&quot;     # texto que sai na notificação
+<p>Alerta = uma query PromQL avaliada em loop que <strong>dispara</strong> quando a condição fica verdadeira por tempo suficiente. As regras do lab moram em <code>local/observability/prometheus/alerts.yml</code> — abra e olhe o formato de uma:</p>
+<pre><code class="language-yaml">- alert: HighErrorRate            # nome do alerta
+  expr: &lt;fração de erro&gt; &gt; 0.05   # a condição de disparo (PromQL!)
+  for: 1m                         # precisa ficar verdadeira por 1 minuto
+  labels: severity: warning       # a severidade
+  annotations: summary: &quot;...&quot;     # a mensagem enviada
 </code></pre>
-<p><strong>Acompanhe os estados</strong> em http://localhost:9090/alerts enquanto provoca cada um:</p>
+<p><strong>Veja os estados mudando</strong> em http://localhost:9090/alerts enquanto provoca cada um:</p>
 <table>
 <thead>
 <tr>
 <th>Alerta</th>
 <th>Como provocar</th>
-<th>O que acontece</th>
+<th>O que você vai ver</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>HighErrorRate</code></td>
 <td><code>hey -z 3m -c 5 "http://localhost:8080/error?rate=0.3"</code></td>
-<td>sobe para <code>pending</code> → <code>firing</code></td>
+<td><code>inactive</code> → <code>pending</code> → <code>firing</code></td>
 </tr>
 <tr>
 <td><code>HighLatencyP95</code></td>
@@ -263,26 +263,26 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <tr>
 <td><code>AppDown</code></td>
 <td><code>docker compose stop app</code></td>
-<td>a app some do scrape, <code>absent()</code> dispara</td>
+<td>a app some do service discovery e o <code>absent()</code> dispara</td>
 </tr>
 </tbody>
 </table>
-<p>Quando chegar a <code>firing</code>, olhe http://localhost:9093 — o Alertmanager é a "caixa de entrada" dos alertas. Desfaça a provocação (<code>docker compose up -d app</code>, parar o <code>hey</code> com Ctrl+C) e veja o alerta voltar para <code>inactive</code> sozinho.</p>
+<p>Quando chegar em <code>firing</code>, abra http://localhost:9093 — o Alertmanager é o destino dos alertas. Desfaça a provocação (<code>docker compose up -d app</code>, parar o <code>hey</code> com Ctrl+C) e veja o alerta voltar para <code>inactive</code> sozinho.</p>
 <p><strong>Perguntas:</strong>
-- Para que serve o <code>for: 1m</code>? O que aconteceria sem ele?
+- Para que serve o <code>for: 1m</code>? O que aconteceria sem ele? (Dica: alerta que dispara com qualquer ruído vira alerta ignorado — fadiga de alerta é um problema real)
 - <code>AppDown</code> usa <code>absent(up{job="cloud-lab-app"} == 1)</code> — por que <code>up == 0</code> não basta? (Teste: com a app parada, rode <code>up{job="cloud-lab-app"}</code> no Prometheus. Aparece alguma série?)
-- E se a app estiver rodando mas o <strong>banco</strong> cair? (Teste: <code>docker compose stop db</code>, olhe <code>/health</code> e os alertas.) Nenhum alerta dispara — escreva um para esse caso!</p>
+- E se a app estiver de pé mas o <strong>banco</strong> cair? (Teste: <code>docker compose stop db</code>, olhe <code>/health</code> e os alertas.) Nenhum alerta dispara — escreva um para esse caso!</p>
 <hr />
-<h2>2.5 Extra: notificação de verdade</h2>
+<h2>2.5 Extra: alerta de verdade</h2>
 <p>Crie um webhook no Discord/Slack/Telegram e configure como receiver no <code>local/observability/alertmanager/alertmanager.yml</code>.
 A URL do webhook é um segredo: não commite. Pesquise <code>url_file</code> no Alertmanager.</p>
 <h2>2.6 Extra: comparar com Datadog</h2>
-<p>Se quiser ver a mesma coisa numa ferramenta comercial: crie um trial do Datadog, suba o agent como mais um serviço no compose e aponte para o <code>/metrics</code> da app (integração OpenMetrics). Compare o que foi preciso configurar em cada lado.</p>
+<p>Se quiser ver a mesma coisa numa ferramenta paga: crie um trial do Datadog, suba o agent como mais um serviço no compose e aponte para o <code>/metrics</code> da app. Compare o que foi preciso configurar em cada lado.</p>
 <h2> Pronto quando você conseguir</h2>
 <ul>
-<li>explicar o caminho <code>/metrics → scrape → PromQL → painel</code></li>
+<li>explicar o caminho <code>/metrics → scrape → PromQL → dashboard</code></li>
 <li>escrever uma query de taxa de erro sem colar</li>
-<li>criar um alerta novo e fazer ele disparar</li>
+<li>criar um alerta novo e fazê-lo disparar</li>
 </ul>
 <div class="phase-done" id="phase-done"></div>
 <footer-nav>

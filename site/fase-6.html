@@ -105,32 +105,79 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <a href="fase-6.html" data-page="fase-6" class="active">Fase 6 — AWS<span class="done">✓</span></a>
 <a href="fase-7.html" data-page="fase-7">Fase 7 — Azure<span class="done">✓</span></a></nav>
 <main>
-<h1>Fase 6 — AWS: ECS Fargate com Terraform</h1>
-<p><strong>Objetivo:</strong> o mesmo container rodando atrás de um load balancer na AWS, com a infraestrutura 100% em código e o deploy pela CI.</p>
-<h2> Antes de tudo: custo</h2>
+<h1>Fase 6 — AWS: a app rodando na nuvem</h1>
+<p><strong>Objetivo:</strong> o mesmo container rodando atrás de um load balancer na AWS, com toda a infraestrutura definida em código (Terraform) e o deploy feito pela CI.</p>
+<h2> Antes de tudo: o custo</h2>
 <ul>
-<li>Conta nova da AWS = plano Free com créditos por até 6 meses. <strong>Não entre em nenhuma AWS Organization</strong>: isso converte a conta para paga e os créditos somem.</li>
-<li>O que custa neste lab: ALB (por hora), Fargate (por hora por task), IPv4 público (por hora por IP), CloudWatch Logs. Com créditos, uma tarde de lab sai por centavos. Esquecer ligado por um mês já não.</li>
-<li><strong>Regra de ouro:</strong> terminou a sessão, <code>destroy</code>. O workflow <code>nightly-destroy</code> é só a rede de segurança.</li>
+<li>Conta nova da AWS = créditos por até 6 meses no plano gratuito. <strong>Não vincule a conta a uma AWS Organization</strong>: isso a converte para paga e os créditos somem.</li>
+<li>O que cobra neste lab: o load balancer (ALB, por hora), as tasks (Fargate, por hora), o IP público e os logs (CloudWatch). Com créditos, uma tarde de uso sai por centavos. Esquecer ligado por um mês, não.</li>
+<li><strong>Regra de ouro:</strong> acabou a sessão, destrua tudo (<code>destroy</code>). O workflow <code>nightly-destroy</code> é a rede de segurança, não o plano.</li>
 </ul>
+<h2>Termos novos da fase</h2>
+<table>
+<thead>
+<tr>
+<th>Termo</th>
+<th>O que é</th>
+<th>Pense como</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Terraform</strong></td>
+<td>você descreve a infra num arquivo, ele provisiona</td>
+<td>a planta da obra que se executa sozinha</td>
+</tr>
+<tr>
+<td><strong>VPC</strong></td>
+<td>a rede isolada com suas subnets</td>
+<td>o terreno cercado na nuvem</td>
+</tr>
+<tr>
+<td><strong>ALB</strong></td>
+<td>o load balancer que recebe as requisições e distribui</td>
+<td>a portaria do prédio</td>
+</tr>
+<tr>
+<td><strong>ECS/Fargate</strong></td>
+<td>o serviço que roda containers sem você gerenciar servidores</td>
+<td>hospedagem gerenciada dos containers</td>
+</tr>
+<tr>
+<td><strong>Security Group</strong></td>
+<td>o firewall: quem pode bater em cada porta</td>
+<td>o interfone com regras</td>
+</tr>
+<tr>
+<td><strong>OIDC</strong></td>
+<td>a CI se autentica com identidade temporária, sem access key</td>
+<td>credencial de visita que expira sozinha</td>
+</tr>
+<tr>
+<td><strong>state (S3)</strong></td>
+<td>o arquivo onde o Terraform registra o que já criou</td>
+<td>o diário de obra</td>
+</tr>
+</tbody>
+</table>
 <h2>6.1 Conta e acesso (console, ~40 min)</h2>
 <ol>
-<li>Criar a conta e ativar <strong>MFA no usuário root</strong>. Depois disso o root não é mais usado.</li>
+<li>Criar a conta e ativar <strong>MFA no usuário root</strong> (a credencial mestre — depois de configurada, não se usa mais no dia a dia).</li>
 <li>Ativar o <strong>IAM Identity Center</strong> e criar um usuário para você com permission set <code>AdministratorAccess</code> (é a sua conta, só para o lab).</li>
-<li><code>aws configure sso</code>, depois <code>aws sso login</code> e <code>aws sts get-caller-identity</code>.</li>
+<li><code>aws configure sso</code>, depois <code>aws sso login</code> e <code>aws sts get-caller-identity</code> (o "quem sou eu?" da AWS — deve responder com a sua identidade).</li>
 </ol>
-<p><strong>Pergunta:</strong> por que não criar um IAM user com access key? (veja as dicas da própria AWS sobre chaves vazadas)</p>
-<h2>6.2 Bootstrap (uma vez só)</h2>
+<p><strong>Pergunta:</strong> por que não criar um IAM user com access key? (dica: access key é uma credencial permanente — se vaza num print ou num repo, funciona até você revogar. A identidade temporária expira sozinha em minutos.)</p>
+<h2>6.2 O bootstrap (uma vez só)</h2>
 <pre><code class="language-bash">cd infra/aws/bootstrap
 terraform init
-terraform plan -var github_repo=USUARIO/cloud-lab -var alert_email=ELA@exemplo.com
-terraform apply -var github_repo=USUARIO/cloud-lab -var alert_email=ELA@exemplo.com
+terraform plan -var github_repo=USUARIO/cloud-lab -var alert_email=VOCE@exemplo.com
+terraform apply -var github_repo=USUARIO/cloud-lab -var alert_email=VOCE@exemplo.com
 terraform output
 </code></pre>
-<p>Leia o <code>main.tf</code>, <strong>especialmente a trust policy da role</strong>:
-- O que impede <strong>outro</strong> repositório do GitHub de assumir essa role?
-- Por que a CI só pode criar roles com prefixo <code>cloud-lab-ecs-*</code>?</p>
-<p>Confirme o e-mail de inscrição do AWS Budgets que vai chegar.</p>
+<p>Leia o <code>main.tf</code> <strong>com atenção na trust policy da role</strong>:
+- O que impede que <strong>outro</strong> repositório do GitHub assuma essa role? (dica: a condição na <code>sub</code> diz "só tokens emitidos para o repo X")
+- Por que a CI só pode criar roles com prefixo <code>cloud-lab-ecs-*</code>? (dica: sem isso, o workflow poderia criar uma role admin e escalar privilégio — o prefixo delimita o que ele pode fazer)</p>
+<p>Confirme o e-mail de inscrição do AWS Budgets que vai chegar — é o alerta de gasto da conta.</p>
 <h2>6.3 Configurar o GitHub</h2>
 <p><em>Settings → Secrets and variables → Actions</em>:</p>
 <table>
@@ -170,40 +217,40 @@ terraform output
 </tbody>
 </table>
 <blockquote>
-<p>IP residencial muda de vez em quando. Se a API parar de responder com timeout, atualize o secret e rode <code>apply</code> de novo. Vira um ótimo cenário de troubleshooting.</p>
+<p>IP residencial muda de vez em quando. Se a API parar de responder com timeout, atualize o secret e rode <code>apply</code> de novo. Vira um exercício de fase 4 de graça.</p>
 </blockquote>
-<h2>6.4 Primeiro deploy pela máquina (para entender)</h2>
+<h2>6.4 Primeiro deploy manual (para entender)</h2>
 <pre><code class="language-bash">cd infra/aws/app
 cp terraform.tfvars.example terraform.tfvars   # preencha allowed_cidrs
-# build e push manual da imagem:
+# builda a imagem e publica no ECR:
 aws ecr get-login-password | docker login --username AWS --password-stdin &lt;ECR_URL&gt;
 docker build -t &lt;ECR_URL&gt;:local-1 ../../../app &amp;&amp; docker push &lt;ECR_URL&gt;:local-1
 # ajuste image no tfvars
 terraform init -backend-config=&quot;bucket=&lt;STATE_BUCKET&gt;&quot;
-terraform plan    # LEIA o plan inteiro: quantos recursos? quais?
+terraform plan    # LEIA o plano inteiro: quantos recursos? quais?
 terraform apply
 curl $(terraform output -raw url)/health
 </code></pre>
 <p>Depois explore no console: ECS → cluster → service → tasks → logs; EC2 → Target Groups → targets <em>healthy</em>; CloudWatch Logs <code>/ecs/cloud-lab</code>.</p>
-<p>Finalize com <code>terraform destroy</code>.</p>
-<h2>6.5 Deploy pela CI (o jeito "de verdade")</h2>
-<p><em>Actions → aws → Run workflow → apply</em>. Depois abra um PR mudando <code>desired_count</code> e veja o <code>plan</code> rodar sozinho.</p>
+<p>Finalize com <code>terraform destroy</code> — derrubar a infra no fim do dia é o exercício mais importante da fase.</p>
+<h2>6.5 Deploy pela CI (o jeito de produção)</h2>
+<p><em>Actions → aws → Run workflow → apply</em>. Depois abra um PR mudando <code>desired_count</code> e veja o <code>plan</code> rodar sozinho no comentário do PR.</p>
 <h2>6.6 Exercícios</h2>
 <ol>
-<li><strong>Desenhar</strong> a arquitetura (VPC, subnets, IGW, ALB, SGs, tasks) antes de olhar qualquer diagrama pronto.</li>
-<li><strong>Rastrear um pacote:</strong> do seu <code>curl</code> até o container. Quais security groups ele atravessa? Por que a task aceita tráfego só do SG do ALB?</li>
-<li><strong>Circuit breaker:</strong> mude o health check do target group para <code>/nao-existe</code>, faça deploy e veja o ECS fazer rollback sozinho.</li>
+<li><strong>Desenhar</strong> a infra (VPC, subnets, IGW, ALB, SGs, tasks) antes de olhar qualquer diagrama pronto.</li>
+<li><strong>Seguir uma requisição:</strong> do seu <code>curl</code> até o container. Quantos security groups ela atravessa? Por que a task só aceita tráfego do SG do ALB?</li>
+<li><strong>Circuit breaker:</strong> mude o health check do target group para <code>/nao-existe</code>, faça deploy e veja o ECS reverter o deploy sozinho — igual ao <code>maxUnavailable: 0</code> da fase 3.</li>
 <li><strong>Logs:</strong> gere erros com <code>/error</code> e encontre no CloudWatch Logs Insights:
    <code>fields @timestamp, @message | filter @message like /ERROR/ | sort @timestamp desc</code></li>
-<li><strong>Observabilidade:</strong> ligue <code>container_insights = true</code>, compare com o dashboard do Grafana local e discuta o que tem e o que falta.</li>
-<li><strong>Produção de verdade:</strong> redesenhe com subnets privadas + NAT Gateway (ou VPC endpoints) + HTTPS via ACM. Use o <a href="https://calculator.aws/">AWS Pricing Calculator</a> para estimar o custo mensal de cada versão.</li>
-<li><strong>Bônus:</strong> trocar Fargate por ECS on EC2 (capacity provider + Auto Scaling Group). Quais as diferenças operacionais?</li>
+<li><strong>Observabilidade:</strong> ligue <code>container_insights = true</code>, compare com o Grafana local e discuta o que tem e o que falta.</li>
+<li><strong>Versão robusta:</strong> redesenhe com subnets privadas + NAT Gateway (ou VPC endpoints) + HTTPS via ACM. Use o <a href="https://calculator.aws/">AWS Pricing Calculator</a> para estimar o custo mensal de cada versão.</li>
+<li><strong>Bônus:</strong> trocar Fargate por ECS on EC2 (capacity provider + Auto Scaling Group). O que muda na operação?</li>
 </ol>
 <h2> Pronto quando você conseguir</h2>
 <ul>
 <li>explicar o <code>terraform plan</code> linha a linha</li>
-<li>explicar por que a CI não tem access key</li>
-<li>derrubar e recriar o ambiente inteiro sem ajuda</li>
+<li>explicar por que a CI não usa access key (identidade temporária!)</li>
+<li>destruir e recriar a infra inteira sem ajuda</li>
 </ul>
 <div class="phase-done" id="phase-done"></div>
 <footer-nav>

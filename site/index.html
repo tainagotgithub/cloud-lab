@@ -105,8 +105,8 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <a href="fase-6.html" data-page="fase-6">Fase 6 — AWS<span class="done">✓</span></a>
 <a href="fase-7.html" data-page="fase-7">Fase 7 — Azure<span class="done">✓</span></a></nav>
 <main>
-<h1>cloud-lab </h1>
-<p>A regra principal: <strong>é uma aplicação só, do começo ao fim</strong>. Cada fase adiciona uma camada em volta da mesma API, então a energia vai para a camada nova e não para entender um projeto novo.</p>
+<h1>cloud-lab</h1>
+<p>A regra principal: <strong>é uma aplicação só, do começo ao fim</strong>. Cada fase adiciona uma camada nova em volta da mesma API — você nunca precisa aprender um projeto novo, só a ferramenta nova.</p>
 <h2>Subindo a aplicação</h2>
 <p>Tudo roda em Docker — não precisa instalar Python nem nada na máquina além do Docker Desktop.</p>
 <p><strong>Só a API:</strong></p>
@@ -114,7 +114,7 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 docker run -d --name api -p 8000:8000 cloud-lab:local
 </code></pre>
 <p>→ http://localhost:8000/ui · http://localhost:8000/docs</p>
-<p><strong>Stack completa</strong> (app + Postgres + nginx + Grafana + Prometheus):</p>
+<p><strong>A stack completa</strong> (app + banco de dados + nginx + Grafana e Prometheus):</p>
 <pre><code class="language-bash">cd local
 cp .env.example .env     # preencha as duas senhas
 docker compose up -d --build
@@ -132,7 +132,7 @@ docker compose up -d --build
 <td>http://localhost:8080/ui</td>
 </tr>
 <tr>
-<td>API (via nginx)</td>
+<td>API (atrás do nginx)</td>
 <td>http://localhost:8080</td>
 </tr>
 <tr>
@@ -149,95 +149,91 @@ docker compose up -d --build
 </tr>
 </tbody>
 </table>
-<p>Para derrubar tudo: <code>docker compose down</code> (mantém os dados) · <code>docker compose down -v</code> (<strong>apaga os dados</strong>).</p>
+<p>Para desligar tudo: <code>docker compose down</code> (mantém os dados) · <code>docker compose down -v</code> (<strong>apaga tudo, inclusive as notas</strong>).</p>
 <h2>Documentação do lab</h2>
-<p>Os exercícios ficam em <code>site/</code> como páginas interativas (checklists, copiar comandos, progresso salvo no navegador). Para abrir de novo depois de fechar a aba:</p>
+<p>Os exercícios ficam em <code>site/</code> como páginas interativas (checklists que salvam progresso, botão de copiar nos comandos). Para abrir de novo depois de fechar a aba:</p>
 <ul>
-<li><strong>Clique duplo</strong> em <code>abrir-docs.command</code> na raiz do projeto, ou</li>
+<li><strong>Clique duplo</strong> em <code>abrir-docs.command</code> na pasta do projeto, ou</li>
 <li><code>open site/index.html</code> no terminal, ou</li>
 <li>abra o arquivo <code>site/index.html</code> direto no Finder</li>
 </ul>
 <p>Se editar os <code>.md</code> em <code>exercicios/</code>, regenere o site com <code>python3 tools/build_site.py</code>.</p>
-<h2>Roteiro</h2>
+<h2>O mapa da jornada</h2>
 <table>
 <thead>
 <tr>
 <th>Fase</th>
-<th>Tema</th>
+<th>O que você aprende</th>
 <th>Onde</th>
-<th>Custo</th>
+<th>Custa?</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><a href="exercicios/00-preparacao.md">0</a></td>
-<td>Ferramentas, HTTP, portas, primeiro contato com a API</td>
-<td>local</td>
+<td>as ferramentas, como a internet conversa (HTTP), portas, DNS</td>
+<td>seu Mac</td>
 <td>grátis</td>
 </tr>
 <tr>
 <td><a href="exercicios/01-containers.md">1</a></td>
-<td>Dockerfile, camadas, compose, escala</td>
-<td>local</td>
+<td>empacotar a app numa imagem, subir a stack inteira</td>
+<td>seu Mac</td>
 <td>grátis</td>
 </tr>
 <tr>
 <td><a href="exercicios/02-observabilidade.md">2</a></td>
-<td>Prometheus, PromQL, Grafana, alertas</td>
-<td>local</td>
+<td>enxergar o que a app está fazendo: métricas, dashboards e alertas</td>
+<td>seu Mac</td>
 <td>grátis</td>
 </tr>
 <tr>
 <td><a href="exercicios/03-orquestracao.md">3</a></td>
-<td>Swarm (rápido) e Kubernetes com kind</td>
-<td>local</td>
+<td>um orquestrador que garante que a app nunca fique fora do ar</td>
+<td>seu Mac</td>
 <td>grátis</td>
 </tr>
 <tr>
 <td><a href="exercicios/04-quebra-e-conserta.md">4</a></td>
-<td>Investigação de incidentes</td>
-<td>local</td>
+<td>investigar incidentes: alguém quebra, você acha a causa</td>
+<td>seu Mac</td>
 <td>grátis</td>
 </tr>
 <tr>
 <td><a href="exercicios/05-ci.md">5</a></td>
-<td>GitHub Actions: testes, build, scan</td>
+<td>CI no GitHub: testes e build automáticos a cada mudança</td>
 <td>GitHub</td>
 <td>grátis</td>
 </tr>
 <tr>
 <td><a href="exercicios/06-aws.md">6</a></td>
-<td>Terraform + ECS Fargate + ALB + OIDC</td>
+<td>a app rodando na AWS, com infraestrutura em código (Terraform)</td>
 <td>AWS</td>
 <td>créditos</td>
 </tr>
 <tr>
 <td><a href="exercicios/07-azure.md">7</a></td>
-<td>Terraform + Container Apps + OIDC</td>
+<td>a mesma app na Azure — mesmas ideias, outros nomes</td>
 <td>Azure</td>
 <td>créditos</td>
 </tr>
 </tbody>
 </table>
-<p>Sugestão de ritmo: 1 a 2 sessões por fase. As fases 0 a 5 podem levar semanas sem gastar nada. <strong>Só crie as contas de nuvem quando chegar nas fases 6 e 7</strong>, porque os créditos têm prazo.</p>
-<h2>Estrutura</h2>
+<p>Sugestão de ritmo: 1 a 2 sessões por fase. As fases 0 a 5 são de graça e podem durar semanas. <strong>Só crie as contas de nuvem nas fases 6 e 7</strong> — os créditos gratuitos têm validade.</p>
+<h2>O que tem dentro</h2>
 <pre><code>cloud-lab/
-├── app/                        # API FastAPI + Dockerfile (multi-stage) + testes
+├── app/                        # a API + Dockerfile + testes
 ├── local/
-│   ├── compose.yml             # app + postgres + nginx + prometheus + grafana + alertmanager + cadvisor
-│   ├── observability/          # configs, alertas e dashboard RED provisionado
+│   ├── compose.yml             # a stack inteira num arquivo só
+│   ├── observability/          # métricas, dashboards, alertas
 │   ├── swarm/stack.yml
-│   └── k8s/                    # kind + manifests
+│   └── k8s/                    # o Kubernetes local (kind) e seus manifests
 ├── infra/
-│   ├── aws/bootstrap/          # state S3, ECR, OIDC do GitHub, role, budget (1x, da máquina)
-│   ├── aws/app/                # VPC, ALB, ECS Fargate (pela CI)
-│   ├── azure/bootstrap/        # state, ACR, identidade, app registration OIDC, budget (1x)
-│   └── azure/app/              # Log Analytics, Container Apps (pela CI)
-├── .github/workflows/
-│   ├── ci.yml                  # lint, testes, build, Trivy, terraform validate
-│   ├── aws.yml                 # plan no PR; apply/destroy manual
-│   ├── azure.yml               # idem
-│   └── nightly-destroy.yml     # derruba tudo à meia-noite (rede de segurança)
+│   ├── aws/bootstrap/          # a base na AWS (1x, da sua máquina)
+│   ├── aws/app/                # a infra da app na AWS (aplicada pela CI)
+│   ├── azure/bootstrap/        # idem na Azure
+│   └── azure/app/              # idem
+├── .github/workflows/          # CI/CD: testar, buildar, deploy, destroy
 └── exercicios/                 # um roteiro por fase
 </code></pre>
 <h2>A API</h2>
@@ -251,41 +247,41 @@ docker compose up -d --build
 <tbody>
 <tr>
 <td><code>GET /</code></td>
-<td>versão, hostname (para ver o balanceamento), tipo de storage</td>
+<td>retorna versão, hostname (para ver o balanceamento entre réplicas) e o storage em uso</td>
 </tr>
 <tr>
 <td><code>GET /ui</code></td>
-<td>painel visual: notas, botões de erro/lentidão, saúde e latência ao vivo</td>
+<td>interface visual: criar notas, gerar erro/latência, ver saúde e latência ao vivo</td>
 </tr>
 <tr>
 <td><code>GET /health</code></td>
-<td>200 se ok, 503 se o banco estiver fora</td>
+<td><code>200</code> se está tudo bem, <code>503</code> se o banco está fora</td>
 </tr>
 <tr>
 <td><code>GET /metrics</code></td>
-<td>métricas Prometheus (não exposto pelo nginx nem pelo ALB)</td>
+<td>métricas para o Prometheus (bloqueada no nginx de propósito)</td>
 </tr>
 <tr>
 <td><code>GET/POST /notes</code></td>
-<td>cria e lista notas — o C e o R do CRUD (conceito na <a href="exercicios/00-preparacao.md">fase 0</a>). Onde elas ficam? A app decide pelo <code>DATABASE_URL</code>: com a variável → Postgres (compose local); sem ela → memória (nuvem, para não pagar banco gerenciado)</td>
+<td>cria e lista notas — o C e o R do CRUD (conceito na <a href="exercicios/00-preparacao.md">fase 0</a>). Onde elas ficam? A app decide pelo <code>DATABASE_URL</code>: com a variável → Postgres; sem ela → memória (na nuvem, para não pagar banco gerenciado)</td>
 </tr>
 <tr>
 <td><code>GET /slow?seconds=N</code></td>
-<td>simula latência</td>
+<td>responde devagar de propósito, para observar o efeito</td>
 </tr>
 <tr>
 <td><code>GET /error?rate=0.3</code></td>
-<td>simula erro 500 em 30% das chamadas</td>
+<td>falha em 30% das vezes, para observar o efeito</td>
 </tr>
 </tbody>
 </table>
-<h2>Princípios de segurança do lab (que valem para a vida)</h2>
+<h2>Regras de segurança do lab (que valem para a vida)</h2>
 <ul>
-<li><strong>Nenhuma credencial de longa duração.</strong> A CI autentica na AWS e na Azure via OIDC. Não existe access key nem client secret em lugar nenhum.</li>
-<li><strong>Menor privilégio.</strong> A role da CI na AWS só mexe nos serviços do lab, na região do lab, e só cria roles com prefixo <code>cloud-lab-ecs-*</code>. Na Azure, <code>Contributor</code> só no resource group da app.</li>
-<li><strong>Nada aberto para a internet inteira.</strong> ALB e Container Apps aceitam só os IPs em <code>ALLOWED_CIDRS</code>, e o Terraform recusa <code>0.0.0.0/0</code>.</li>
-<li><strong>Segredos fora do git.</strong> <code>.env</code>, <code>*.tfvars</code> e state estão no <code>.gitignore</code>.</li>
-<li><strong>Alerta de orçamento</strong> nas duas nuvens, criado no bootstrap.</li>
+<li><strong>Nenhuma credencial de longa duração.</strong> A CI se autentica nas nuvens com identidade temporária (OIDC), não com access keys.</li>
+<li><strong>Menor privilégio.</strong> A role da AWS só pode mexer nos recursos do lab. Na Azure, só no resource group do lab.</li>
+<li><strong>Nada aberto para o mundo.</strong> O load balancer só aceita os IPs que você listar — e o Terraform se recusa a aplicar <code>0.0.0.0/0</code>.</li>
+<li><strong>Segredos fora do git.</strong> <code>.env</code> e <code>*.tfvars</code> nunca são commitados.</li>
+<li><strong>Alerta de gasto.</strong> As duas nuvens avisam por e-mail se a conta passar do limite.</li>
 </ul>
 
 <footer-nav>

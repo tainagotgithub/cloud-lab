@@ -106,38 +106,41 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <a href="fase-7.html" data-page="fase-7">Fase 7 — Azure<span class="done">✓</span></a></nav>
 <main>
 <h1>Fase 5 — CI com GitHub Actions</h1>
-<p><strong>Objetivo:</strong> todo push é testado, a imagem é construída e escaneada sem ninguém rodar nada à mão.</p>
+<p><strong>Objetivo:</strong> o GitHub testa e builda tudo sozinho a cada mudança — ninguém precisa rodar nada na mão nunca mais.</p>
+<h2>O que é CI?</h2>
+<p><strong>CI</strong> (integração contínua) é a automação que roda no repositório: toda vez que alguém faz <code>push</code> ou abre um <code>pull request</code>, um runner executa a lista de tarefas definida — lint, testes, build, scan. Se algo falha, o merge é bloqueado.</p>
+<p>O arquivo <code>.github/workflows/ci.yml</code> é essa lista de tarefas. É só YAML — uma estrutura com "quando rodar" (<code>on:</code>), "o que pode" (<code>permissions:</code>) e "o que fazer" (<code>jobs:</code> → <code>steps:</code>).</p>
 <h2>5.1 Subir o repositório</h2>
-<p>Crie um repositório <strong>privado</strong> no seu GitHub (privado porque os logs dos workflows vão ter nomes de recursos da conta) e faça o primeiro push.</p>
-<h2>5.2 Ler o pipeline antes de rodar</h2>
-<p>Abra <code>.github/workflows/ci.yml</code> e desenhe num papel:</p>
-<pre><code>push/PR → [lint + testes] → [build + scan Trivy] → (só na main) push GHCR
+<p>Crie um repositório <strong>privado</strong> no seu GitHub (privado porque os logs dos workflows podem expor nomes de recursos da sua conta) e faça o primeiro push.</p>
+<h2>5.2 Ler o workflow antes de ligar</h2>
+<p>Abra <code>.github/workflows/ci.yml</code> e desenhe o fluxo num papel:</p>
+<pre><code>push/PR → [lint + testes] → [build da imagem + scan Trivy] → (só na main) push para o GHCR
         → [terraform fmt + validate] x4 diretórios (em paralelo)
 </code></pre>
 <p><strong>Perguntas:</strong>
-- Por que <code>needs: app</code> no job <code>image</code>?
-- Por que o push para o GHCR só acontece na <code>main</code>?
-- O que é <code>permissions:</code> e por que começa com <code>contents: read</code>?</p>
-<h2>5.3 Fluxo de PR</h2>
+- Por que <code>needs: app</code> no job <code>image</code>? (dica: para que gastar minutos de build se os testes já falharam? Jobs baratos vêm primeiro)
+- Por que o push para o registry (GHCR) só acontece na <code>main</code>? (dica: branch é rascunho; main é a linha oficial — só código mergeado vira imagem publicada)
+- O que é <code>permissions:</code> e por que começa com <code>contents: read</code>? (dica: é o escopo do token do workflow — ele nasce só podendo <em>ler</em>, e cada job pede permissão extra só se precisar)</p>
+<h2>5.3 O fluxo de pull request</h2>
 <ol>
-<li>Crie uma branch, quebre um teste de propósito e abra um PR. O check fica vermelho.</li>
-<li>Conserte. Fica verde.</li>
-<li>Em <em>Settings → Branches</em>, crie uma regra na <code>main</code> exigindo o check <code>ci</code> antes do merge.</li>
+<li>Crie uma branch, quebre um teste de propósito e abra um PR. O check fica vermelho — o merge é bloqueado.</li>
+<li>Conserte. Fica verde — o check libera.</li>
+<li>Em <em>Settings → Branches</em>, crie uma regra na <code>main</code> exigindo o check <code>ci</code> antes do merge. Agora nem você consegue mergear sem CI verde.</li>
 </ol>
 <h2>5.4 Segurança da imagem</h2>
 <ol>
-<li>O Trivy falha o build se achar vulnerabilidade HIGH/CRITICAL corrigível. Teste: troque a base no Dockerfile para <code>python:3.9-slim</code> (antiga) e veja o resultado.</li>
-<li>Leia o relatório: o que é um CVE? O que significa <code>ignore-unfixed</code>?</li>
+<li>O Trivy é o scanner de vulnerabilidades: falha o build se encontrar CVEs HIGH/CRITICAL com correção disponível. Teste: troque a base no Dockerfile para <code>python:3.9-slim</code> (antiga) e veja o pipeline reclamar.</li>
+<li>Leia o relatório: o que é um CVE? (uma vulnerabilidade pública catalogada com identificador). O que significa <code>ignore-unfixed</code>? (ignora vulnerabilidades que ainda não têm correção publicada — senão o pipeline falharia por algo que ninguém pode resolver)</li>
 </ol>
 <h2>5.5 Extra</h2>
 <ul>
-<li>Fixar as actions por <strong>SHA</strong> em vez de tag (<code>actions/checkout@&lt;sha&gt;</code>). Pesquise por que isso importa (ataques de supply chain em actions).</li>
-<li>Adicionar Dependabot (<code>.github/dependabot.yml</code>) para <code>pip</code>, <code>docker</code> e <code>github-actions</code>.</li>
+<li>Fixar as actions por <strong>SHA</strong> em vez de versão (<code>actions/checkout@&lt;sha&gt;</code>). Pesquise por que isso importa (dica: uma tag pode ser movida pelo mantenedor — usar o SHA é como pinar a versão exata em vez de confiar que o link continua o mesmo).</li>
+<li>Adicionar Dependabot (<code>.github/dependabot.yml</code>) para <code>pip</code>, <code>docker</code> e <code>github-actions</code> — abre PRs de atualização automaticamente.</li>
 </ul>
 <h2> Pronto quando você conseguir</h2>
 <ul>
 <li>ler um workflow e prever o que vai rodar em cada evento</li>
-<li>explicar por que CI bloqueia merge</li>
+<li>explicar por que a CI bloqueia o merge (e por que isso protege todo mundo)</li>
 </ul>
 <div class="phase-done" id="phase-done"></div>
 <footer-nav>

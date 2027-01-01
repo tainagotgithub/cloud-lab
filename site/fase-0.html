@@ -106,7 +106,7 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <a href="fase-7.html" data-page="fase-7">Fase 7 — Azure<span class="done">✓</span></a></nav>
 <main>
 <h1>Fase 0 — Preparação</h1>
-<p><strong>Objetivo:</strong> deixar a máquina pronta e alinhar o vocabulário básico antes de começar com containers.</p>
+<p><strong>Objetivo:</strong> deixar a máquina pronta e nivelar os conceitos que aparecem em todas as fases.</p>
 <h2>Ferramentas</h2>
 <table>
 <thead>
@@ -119,11 +119,11 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <tbody>
 <tr>
 <td>Git</td>
-<td>versionar tudo</td>
+<td>guardar todas as versões do trabalho</td>
 <td><code>git --version</code></td>
 </tr>
 <tr>
-<td>Docker Desktop (ou Docker Engine no Linux)</td>
+<td>Docker Desktop</td>
 <td>containers</td>
 <td><code>docker run hello-world</code></td>
 </tr>
@@ -134,7 +134,7 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 </tr>
 <tr>
 <td>Editor (Antigravity ou Neovim)</td>
-<td>editor</td>
+<td>escrever os arquivos</td>
 <td>—</td>
 </tr>
 <tr>
@@ -144,7 +144,7 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 </tr>
 <tr>
 <td>Terraform 1.10+</td>
-<td>IaC (Fase 6)</td>
+<td>infraestrutura como código (Fase 6)</td>
 <td><code>terraform version</code></td>
 </tr>
 <tr>
@@ -163,7 +163,7 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <p>Instale o Terraform, a AWS CLI e a Azure CLI só quando chegar nessas fases.</p>
 </blockquote>
 <h2>Terminal e Ghostty — sobrevivência básica</h2>
-<p>Você vai viver no terminal. Vale decorar esses atalhos do Ghostty (e do macOS):</p>
+<p>Você vai viver no terminal durante o lab. Vale decorar esses atalhos:</p>
 <table>
 <thead>
 <tr>
@@ -174,27 +174,27 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <tbody>
 <tr>
 <td><code>⌘ T</code></td>
-<td>nova aba na mesma janela</td>
+<td>abre uma aba nova</td>
 </tr>
 <tr>
 <td><code>⌘ D</code></td>
-<td>divide o painel verticalmente (lado a lado) — ótimo para <code>hey</code> de um lado e <code>docker logs -f</code> do outro</td>
+<td>divide a tela lado a lado — útil para logs de um lado e comandos do outro</td>
 </tr>
 <tr>
 <td><code>⌘ ⇧ D</code></td>
-<td>divide horizontalmente</td>
+<td>divide empilhando (um em cima, outro embaixo)</td>
 </tr>
 <tr>
 <td><code>⌘ N</code></td>
-<td>nova janela</td>
+<td>janela nova</td>
 </tr>
 <tr>
 <td><code>⌘ W</code></td>
-<td>fecha aba/painel atual</td>
+<td>fecha a aba/divisão atual</td>
 </tr>
 <tr>
 <td><code>⌘ ⌥ ←/→</code></td>
-<td>pula entre painéis divididos</td>
+<td>alterna entre as divisões</td>
 </tr>
 <tr>
 <td><code>⌘ ⇧ ←/→</code> ou <code>⌘ 1..9</code></td>
@@ -206,119 +206,120 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 </tr>
 <tr>
 <td><code>Ctrl + C</code></td>
-<td>mata o comando que está rodando</td>
+<td>interrompe o comando que está rodando</td>
 </tr>
 <tr>
 <td><code>Ctrl + R</code></td>
-<td>busca no histórico de comandos (digite um pedaço e ele acha)</td>
-</tr>
-<tr>
-<td><code>⌥ Click</code></td>
-<td>move o cursor para onde clicou</td>
+<td>busca no histórico de comandos</td>
 </tr>
 <tr>
 <td><code>seta ↑</code></td>
-<td>comando anterior</td>
+<td>repete o comando anterior</td>
 </tr>
 <tr>
 <td><code>comando &lt;Tab&gt;</code></td>
-<td>autocompletar</td>
+<td>autocompleta</td>
 </tr>
 </tbody>
 </table>
-<p>Dica de ouro para o lab: uma aba para a app/logs, um painel dividido para <code>curl</code> e <code>hey</code>, e outra aba para editar arquivos.</p>
+<p>Dica de layout para o lab: uma aba para a app/logs, uma divisão para <code>curl</code> e <code>hey</code>, e outra aba para editar arquivos.</p>
 <h2>Conceitos base — leia antes de começar</h2>
 <p>São 4 ideias que aparecem em <em>todas</em> as fases. Cada uma tem um mini-teste para fazer no terminal.</p>
 <h3>Cliente e servidor, HTTP</h3>
-<p>Tudo que você vai fazer é um programa pedindo algo para outro por HTTP. Sempre os mesmos 4 elementos:</p>
+<p>A web funciona com programas fazendo <strong>requisições</strong> e recebendo <strong>respostas</strong> — como pedir comida num restaurante:</p>
+<ul>
+<li>Você (o <strong>cliente</strong>, <code>curl</code> ou o navegador) faz o pedido</li>
+<li>A cozinha (o <strong>servidor</strong>, nossa app) responde</li>
+</ul>
+<p>Toda requisição e toda resposta têm 4 partes. Veja ao vivo:</p>
 <pre><code class="language-bash">curl -v localhost:8000/health
 </code></pre>
 <ul>
-<li><strong>Método</strong> (<code>GET</code>, <code>POST</code>…): o <em>tipo</em> de ação. <code>curl -v</code> mostra na linha <code>&gt; GET /health</code>.</li>
-<li><strong>Status code</strong>: a resposta-resumo. <code>200</code> ok, <code>404</code> não existe, <code>500</code> o servidor quebrou, <code>503</code> "estou aqui mas minha dependência não".</li>
-<li><strong>Headers</strong>: etiquetas da conversa (<code>content-type</code>, <code>host</code>…). As linhas com <code>&gt;</code> são o que você envia, com <code>&lt;</code> o que recebe.</li>
-<li><strong>Corpo</strong>: o conteúdo — aqui, o JSON.</li>
+<li><strong>Método</strong> (<code>GET</code>, <code>POST</code>…): <em>o que</em> você quer. <code>GET</code> = "me mostra", <code>POST</code> = "guarda isso". Aparece na linha <code>&gt; GET /health</code>.</li>
+<li><strong>Status code</strong>: o resultado. <code>200</code> "deu certo", <code>404</code> "isso não existe", <code>500</code> "o servidor quebrou", <code>503</code> "o servidor está de pé, mas uma dependência falhou".</li>
+<li><strong>Headers</strong>: metadados do pedido/resposta (formato, tipo de conteúdo…). Linhas com <code>&gt;</code> são o que você envia, com <code>&lt;</code> o que recebe de volta.</li>
+<li><strong>Corpo</strong>: o conteúdo em si — aqui, um JSON.</li>
 </ul>
-<p>Regra mental: <em>todo problema em cloud vira uma dessas 4 caixinhas</em>. "Não conecta" ≠ "retornou 500" — são falhas em lugares diferentes.</p>
+<p>Regra prática: <em>todo problema em cloud cabe numa dessas 4 partes</em>. "Não conecta de jeito nenhum" e "conectou mas devolveu 500" são falhas em lugares diferentes — saber qual é já é metade do diagnóstico.</p>
 <h3>Portas</h3>
-<p>Uma porta é um "apartamento" do endereço IP: <code>localhost:8000</code> = máquina <code>localhost</code>, apartamento 8000. Duas regras:</p>
+<p>Se o IP é o prédio, a <strong>porta</strong> é o número do apartamento: <code>localhost:8000</code> = máquina <code>localhost</code>, processo que escuta na 8000. Duas regras:</p>
 <ul>
-<li><strong>Uma porta por IP só aceita um processo.</strong> Se o uvicorn já ocupa <code>8000</code>, um container com <code>-p 8000:...</code> falha com <code>port is already allocated</code>. É por isso que às vezes usamos <code>8001</code>, <code>8080</code>…</li>
-<li><strong><code>127.0.0.1</code> vs <code>0.0.0.0</code></strong>: publicar em <code>127.0.0.1:8080</code> = só a sua máquina alcança. <code>0.0.0.0:8080</code> (ou só <code>8080</code>) = qualquer um na sua rede alcança — inclusive o Wi-Fi do café. Em cloud, "security group aberto para o mundo" é exatamente isso.</li>
+<li><strong>Uma porta, um processo.</strong> Se o uvicorn já ocupa a <code>8000</code>, um container com <code>-p 8000:...</code> falha com <code>port is already allocated</code>. Por isso às vezes usamos <code>8001</code>, <code>8080</code>…</li>
+<li><strong><code>127.0.0.1</code> vs <code>0.0.0.0</code></strong>: publicar em <code>127.0.0.1:8080</code> = só processos da sua própria máquina chegam. <code>0.0.0.0:8080</code> = qualquer um na sua rede chega — inclusive outras pessoas no Wi-Fi do café. Em cloud, "abrir para o mundo" é exatamente isso (e é proibido no nosso lab).</li>
 </ul>
-<p>Teste: <code>lsof -i :8000</code> mostra quem está ouvindo a porta agora.</p>
+<p>Teste: <code>lsof -i :8000</code> mostra quem está ouvindo na porta agora.</p>
 <h3>DNS</h3>
-<p>Ninguém decora IP; a gente usa <strong>nome</strong>. O DNS é a agenda telefônica que traduz <code>google.com</code> → <code>142.250.x.x</code>.</p>
-<p>O Docker tem um DNS interno: dentro da rede do compose, o nome <code>db</code> vira o IP do container do Postgres automaticamente. É por isso que o <code>DATABASE_URL</code> usa <code>@db:5432</code> e não um IP — containers morrem e voltam com IP novo, mas o nome continua o mesmo.</p>
+<p>Ninguém decora o telefone dos amigos — a gente salva o <strong>nome</strong> na agenda. O DNS é a agenda da internet: você diz <code>google.com</code>, ele devolve o IP.</p>
+<p>Dentro do Docker existe um DNS interno: na rede do compose, o nome <code>db</code> resolve para o IP do container do Postgres automaticamente. Por isso a app fala com <code>@db:5432</code> e não com um IP — containers morrem e voltam com IP novo, mas o nome continua igual.</p>
 <p>Teste depois que a stack subir: <code>docker compose exec app python -c "import socket;print(socket.gethostbyname('db'))"</code> — o DNS do Docker respondendo.</p>
 <h3>Variáveis de ambiente</h3>
-<p>Configuração que mora <em>fora</em> do código. A mesma imagem roda em memória ou com Postgres dependendo de uma variável:</p>
-<pre><code class="language-bash"># sem DATABASE_URL → storage memory
+<p>São configurações <strong>injetadas de fora</strong> no processo: mudam o comportamento sem mexer no código. A mesma imagem da app guarda notas na memória ou no Postgres dependendo de uma variável:</p>
+<pre><code class="language-bash"># sem DATABASE_URL → guarda na memória
 docker run --rm -e APP_VERSION=teste cloud-lab:local
 </code></pre>
-<p>O lab usa isso para tudo: <code>APP_VERSION</code>, <code>DATABASE_URL</code>, <code>LOG_LEVEL</code>, senhas no <code>.env</code>. Regra de ouro que o lab inteiro pratica: <strong>segredo e configuração nunca entram no código nem na imagem</strong>.</p>
-<h3>Um mapa dos atores que você vai ver o tempo todo</h3>
+<p>O lab usa variáveis para tudo: <code>APP_VERSION</code>, <code>DATABASE_URL</code>, <code>LOG_LEVEL</code>, senhas no <code>.env</code>. Regra de ouro do lab inteiro: <strong>segredos nunca entram no código nem na imagem</strong>.</p>
+<h3>Um mapa dos termos que vão aparecer o tempo todo</h3>
 <table>
 <thead>
 <tr>
 <th>Você ouve</th>
 <th>É</th>
-<th>Analogia</th>
+<th>Pense como</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>imagem</td>
-<td>a receita empacotada da app (binário + libs), imutável</td>
-<td>o bolo assado e embalado</td>
+<td>a app empacotada e imutável, pronta para rodar</td>
+<td>o instalador / o molde</td>
 </tr>
 <tr>
 <td>container</td>
-<td>um processo rodando a partir de uma imagem</td>
-<td>a fatia servida do bolo</td>
+<td>uma imagem em execução</td>
+<td>a instância viva criada a partir do molde</td>
 </tr>
 <tr>
 <td>volume</td>
-<td>disco persistente plugado num container</td>
-<td>o HD externo que sobrevive ao reboot</td>
+<td>um diretório persistente plugado no container</td>
+<td>o HD externo que sobrevive à troca do container</td>
 </tr>
 <tr>
 <td>rede</td>
-<td>o "Wi-Fi privado" entre containers</td>
-<td>condomínio: quem está dentro se fala pelo nome</td>
+<td>a rede privada entre os containers</td>
+<td>condomínio fechado: quem está dentro se acha pelo nome</td>
 </tr>
 <tr>
 <td>porta publicada</td>
-<td>a porta do container aberta para a sua máquina</td>
-<td>a portaria que repassa visita</td>
+<td>a porta do container exposta para você</td>
+<td>a entrada de visitantes</td>
 </tr>
 <tr>
 <td>healthcheck</td>
-<td>teste periódico "está bem?" dentro do container</td>
-<td>o oxímetro do serviço</td>
+<td>uma checagem automática a cada X segundos</td>
+<td>o exame periódico</td>
 </tr>
 </tbody>
 </table>
-<p>A diferença imagem↔container é a mais importante do curso: <strong>você muda código → rebuild da imagem → container novo</strong>. O container antigo nunca "atualiza" — é substituído.</p>
+<p>A diferença imagem↔container é a mais importante do curso: <strong>mudou o código → gera outra imagem → sobe um container novo</strong>. O container velho nunca "atualiza" — ele é substituído.</p>
 <h2>Primeiro contato com a API</h2>
 <pre><code class="language-bash">docker build -t cloud-lab:local app
 docker run -d --name api -p 8000:8000 cloud-lab:local
 docker logs -f api    # Ctrl+C sai, o container continua rodando
 </code></pre>
-<p>Teste em outro terminal:</p>
+<p>Teste em outro terminal (ou numa divisão do Ghostty):</p>
 <pre><code class="language-bash">curl localhost:8000/
 curl localhost:8000/health
 curl -X POST localhost:8000/notes -H 'content-type: application/json' -d '{&quot;text&quot;:&quot;oi&quot;}'
 curl localhost:8000/notes
 curl localhost:8000/metrics | head -30
 </code></pre>
-<p>Abra também:</p>
+<p>Abra também no navegador:</p>
 <ul>
-<li><code>http://localhost:8000/docs</code> — a documentação que o FastAPI gera sozinho a partir do código</li>
-<li><code>http://localhost:8000/ui</code> — o painel visual do lab: crie notas, clique nos botões de <code>/slow</code> e <code>/error</code> e veja a latência e os erros em tempo real. É o mesmo conjunto de rotas, só que dá para <em>ver</em></li>
+<li><code>http://localhost:8000/docs</code> — a documentação interativa que o FastAPI gera sozinho a partir do código</li>
+<li><code>http://localhost:8000/ui</code> — o painel do lab: crie notas, dispare <code>/slow</code> e <code>/error</code> e veja latência e erros mudando na hora. São as mesmas rotas, só que com interface</li>
 </ul>
 <h2>Conceito: CRUD</h2>
-<p>Quase toda aplicação com dados faz as mesmas 4 operações — criar, ler, atualizar e apagar. O nome disso é <strong>CRUD</strong> (<strong>C</strong>reate, <strong>R</strong>ead, <strong>U</strong>pdate, <strong>D</strong>elete), e a graça é que cada uma tem um método HTTP "natural":</p>
+<p>Quase todo sistema que guarda dados implementa as mesmas 4 operações — criar, ler, atualizar e apagar. O nome disso é <strong>CRUD</strong> (<strong>C</strong>reate, <strong>R</strong>ead, <strong>U</strong>pdate, <strong>D</strong>elete), e cada uma tem um método HTTP que combina:</p>
 <table>
 <thead>
 <tr>
@@ -331,74 +332,75 @@ curl localhost:8000/metrics | head -30
 <tr>
 <td><strong>C</strong>reate</td>
 <td><code>POST /notes</code></td>
-<td> implementado</td>
+<td>feito</td>
 </tr>
 <tr>
 <td><strong>R</strong>ead</td>
 <td><code>GET /notes</code></td>
-<td> implementado</td>
+<td>feito</td>
 </tr>
 <tr>
 <td><strong>U</strong>pdate</td>
 <td><code>PUT /notes/{id}</code> ou <code>PATCH</code></td>
-<td> falta</td>
+<td>falta</td>
 </tr>
 <tr>
 <td><strong>D</strong>elete</td>
 <td><code>DELETE /notes/{id}</code></td>
-<td> falta</td>
+<td>falta</td>
 </tr>
 </tbody>
 </table>
-<p>O <code>/notes</code> do lab é um "meio CRUD" — só C e R, de propósito, para o código caber em uma página.</p>
-<p><strong>Desafio opcional:</strong> complete o CRUD você mesma. Em <code>src/main.py</code>, adicione <code>PUT /notes/{id}</code> (atualiza o texto) e <code>DELETE /notes/{id}</code> (apaga), olhando como <code>create_note</code> e <code>list_notes</code> são feitos. No <code>MemoryStorage</code> são umas 6 linhas cada. Depois escreva um teste novo para cada rota — é o jeito "de verdade" de confirmar que funciona: código novo, teste novo.</p>
-<p>Pergunta para mastigar: por que <code>POST</code> cria e <code>PUT</code> atualiza, e não o contrário? (Dica: <code>PUT</code> é <em>idempotente</em> — mandar duas vezes dá o mesmo resultado; <code>POST</code> manda duas vezes, cria duas notas. Teste no terminal!)</p>
+<p>O <code>/notes</code> do lab é um CRUD parcial — só criar e listar, de propósito, para o código caber numa página.</p>
+<p><strong>Desafio opcional:</strong> complete o CRUD você mesma. Em <code>src/main.py</code>, adicione <code>PUT /notes/{id}</code> (atualiza o texto) e <code>DELETE /notes/{id}</code> (apaga), imitando <code>create_note</code> e <code>list_notes</code>. No <code>MemoryStorage</code> são umas 6 linhas cada. E escreva um teste novo para cada rota — é assim que se confirma que funciona: código novo, teste novo.</p>
+<p>Pergunta para refletir: por que <code>POST</code> cria e <code>PUT</code> atualiza, e não o contrário? (Dica: <code>PUT</code> é idempotente — enviar 2 vezes produz o mesmo resultado; <code>POST</code> não é — enviar 2 vezes cria 2 recursos. Teste no terminal!)</p>
 <h2>Como os testes funcionam</h2>
 <pre><code class="language-bash">docker build --target test -t cloud-lab:test app
 docker run --rm cloud-lab:test
 </code></pre>
-<p>Os testes executam <strong>dentro de um container</strong>, num estágio separado da imagem (<code>--target test</code>): as dependências de dev (pytest, httpx) ficam nessa imagem e nunca chegam à de produção. Você verá 6 testes passando. Abra <code>tests/test_api.py</code> — ele tem ~40 linhas e segue sempre o mesmo esqueleto:</p>
-<pre><code class="language-python">client = TestClient(app)   # sobe a app em memória, sem uvicorn, sem porta
+<p>Os testes rodam <strong>dentro de um container de teste</strong>, num estágio separado do Dockerfile (<code>--target test</code>): as ferramentas de teste (pytest, httpx) ficam só nessa imagem e nunca vão para a de produção. Você verá 6 testes passando.</p>
+<p>Abra <code>tests/test_api.py</code> — tem ~40 linhas e todos seguem o mesmo esqueleto de "faz uma requisição, confere a resposta":</p>
+<pre><code class="language-python">client = TestClient(app)   # sobe a app dentro do processo de teste, sem servidor e sem porta
 
 def test_health_memory():
-    r = client.get(&quot;/health&quot;)          # 1. agir: faz a chamada HTTP
-    assert r.status_code == 200        # 2. conferir: o que devia acontecer?
+    r = client.get(&quot;/health&quot;)          # 1. faz a requisição
+    assert r.status_code == 200        # 2. confere: deveria vir 200
     assert r.json() == {&quot;status&quot;: &quot;ok&quot;}
 </code></pre>
-<p>Três ideias para fixar:</p>
+<p>Três ideias para guardar:</p>
 <ul>
-<li><strong><code>TestClient</code></strong> roda a app <em>dentro do processo de teste</em>. Não precisa de servidor nem de porta livre — por isso os testes rodam em ~0.2s e funcionam igual na sua máquina e na CI.</li>
-<li><strong>Um teste = um comportamento prometido.</strong> Se alguém mudar o código e quebrar a promessa, o teste grita.</li>
-<li><strong><code>assert</code> é a checagem.</strong> A linha <code>r = client.get(...)</code> só monta a cena; o teste vale pelo <code>assert</code>.</li>
+<li><strong><code>TestClient</code></strong> roda a app <em>dentro do próprio teste</em>. Não precisa de servidor nem de porta livre — por isso roda em ~0.2s e se comporta igual no seu Mac e no runner do GitHub.</li>
+<li><strong>Um teste = um contrato de comportamento.</strong> Se alguém mudar o código e quebrar o contrato, o teste falha na hora.</li>
+<li><strong><code>assert</code> é a checagem.</strong> A linha <code>r = client.get(...)</code> só executa a chamada; o teste vale pelo <code>assert</code> que valida.</li>
 </ul>
-<p>O que cada um garante:</p>
+<p>O que cada teste garante:</p>
 <table>
 <thead>
 <tr>
 <th>Teste</th>
-<th>Promessa que ele protege</th>
+<th>O comportamento que ele protege</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>test_root</code></td>
-<td>a API responde e se identifica (app, versão, host, storage)</td>
+<td>a API responde e se identifica (nome, versão, hostname, storage)</td>
 </tr>
 <tr>
 <td><code>test_health_memory</code></td>
-<td>sem banco configurado, <code>/health</code> diz que está tudo bem</td>
+<td>sem banco configurado, <code>/health</code> retorna ok</td>
 </tr>
 <tr>
 <td><code>test_notes_roundtrip</code></td>
-<td>uma nota criada via POST aparece no GET (ida e volta inteira)</td>
+<td>uma nota criada via POST aparece no GET</td>
 </tr>
 <tr>
 <td><code>test_error_always_fails_with_rate_1</code></td>
-<td><code>rate=1</code> sempre quebra — o simulador de erro funciona</td>
+<td><code>rate=1</code> sempre falha — a simulação de erro funciona</td>
 </tr>
 <tr>
 <td><code>test_error_never_fails_with_rate_0</code></td>
-<td><code>rate=0</code> nunca quebra — o simulador não vaza erro quando não pedido</td>
+<td><code>rate=0</code> nunca falha — a simulação não solta erro sem permissão</td>
 </tr>
 <tr>
 <td><code>test_metrics_exposed</code></td>
@@ -406,7 +408,7 @@ def test_health_memory():
 </tr>
 </tbody>
 </table>
-<p>Experimento: quebre a promessa de propósito. Mude <code>"status": "ok"</code> para <code>"status": "up"</code> em <code>src/main.py</code>, rebuilde a imagem de teste, rode de novo e veja qual teste reclama — depois desfaça. Esse ciclo "mudei → teste gritou → entendi o contrato" é exatamente o que a CI vai fazer automaticamente na Fase 5.</p>
+<p>Experimento: quebre o contrato de propósito. Mude <code>"status": "ok"</code> para <code>"status": "up"</code> em <code>src/main.py</code>, rebuilde a imagem de teste, rode de novo e veja qual teste falha — depois desfaça. Esse ciclo "mudei → teste falhou → entendi o contrato" é exatamente o que a CI vai fazer sozinha na Fase 5.</p>
 <h2>Perguntas</h2>
 <ol>
 <li>Rode <code>docker restart api</code> e liste as notas de novo. Por que sumiram?</li>

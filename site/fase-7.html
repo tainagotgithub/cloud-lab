@@ -105,29 +105,97 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <a href="fase-6.html" data-page="fase-6">Fase 6 — AWS<span class="done">✓</span></a>
 <a href="fase-7.html" data-page="fase-7" class="active">Fase 7 — Azure<span class="done">✓</span></a></nav>
 <main>
-<h1>Fase 7 — Azure: o mesmo container em Container Apps</h1>
+<h1>Fase 7 — Azure: a mesma app na outra nuvem</h1>
 <p><strong>Objetivo:</strong> perceber que os conceitos se repetem e só os nomes mudam.</p>
 <h2> Antes de tudo: o relógio dos créditos</h2>
-<p>O crédito da conta gratuita da Azure vale por <strong>30 dias</strong>. Por isso, <strong>só crie a conta quando você estiver pronta para esta fase</strong> e faça a fase num bloco concentrado. Depois disso sobram alguns serviços grátis por 12 meses, mas a conta precisa ser convertida para pay-as-you-go.</p>
-<p>O que custa neste lab: ACR Basic (diária fixa, pequena), Log Analytics (por GB, com cota diária de 0.1 GB configurada), Container Apps (com <code>min_replicas = 0</code>, fica perto de zero quando ocioso).</p>
+<p>O crédito da conta gratuita da Azure vale por <strong>30 dias</strong>. Por isso, <strong>só crie a conta quando você estiver pronta para esta fase</strong> e faça a fase num bloco concentrado. Depois disso sobram alguns serviços grátis por 12 meses, mas a conta precisa virar pay-as-you-go.</p>
+<p>O que cobra neste lab: o registry (ACR Basic, diária pequena), os logs (Log Analytics, com cota diária configurada) e os containers (Container Apps com <code>min_replicas = 0</code> — escala para zero e não cobra quando ninguém usa).</p>
+<h2>Tradução AWS ↔ Azure</h2>
+<p>Se na AWS o load balancer era o ALB e o orquestrador o ECS, na Azure os nomes mudam mas os papéis são os mesmos:</p>
+<table>
+<thead>
+<tr>
+<th>AWS</th>
+<th>Azure</th>
+<th>O papel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Conta</td>
+<td>Assinatura (+ tenant)</td>
+<td>quem paga a conta</td>
+</tr>
+<tr>
+<td>IAM role + OIDC provider</td>
+<td>App registration + federated credential</td>
+<td>a identidade temporária da CI</td>
+</tr>
+<tr>
+<td>Política IAM</td>
+<td>Role assignment (RBAC) com escopo</td>
+<td>a lista do que a identidade pode</td>
+</tr>
+<tr>
+<td>S3 (state)</td>
+<td>Storage account + container</td>
+<td>onde o Terraform guarda o state</td>
+</tr>
+<tr>
+<td>ECR</td>
+<td>ACR</td>
+<td>o registry de imagens</td>
+</tr>
+<tr>
+<td>VPC + subnets</td>
+<td>gerenciada pela plataforma (dá para trazer a sua VNet)</td>
+<td>a rede</td>
+</tr>
+<tr>
+<td>ECS cluster</td>
+<td>Container Apps environment</td>
+<td>onde os containers rodam</td>
+</tr>
+<tr>
+<td>Task + service + ALB</td>
+<td>Container App (ingress incluso)</td>
+<td>a app + a entrada de tráfego</td>
+</tr>
+<tr>
+<td>Security group no ALB</td>
+<td><code>ip_security_restriction</code> no ingress</td>
+<td>o firewall</td>
+</tr>
+<tr>
+<td>CloudWatch Logs</td>
+<td>Log Analytics</td>
+<td>os logs</td>
+</tr>
+<tr>
+<td>AWS Budgets</td>
+<td>Cost Management budgets</td>
+<td>o alerta de gasto</td>
+</tr>
+</tbody>
+</table>
 <h2>7.1 Conta e acesso</h2>
 <ol>
 <li>Criar a conta, ativar MFA.</li>
-<li><code>az login</code> e depois <code>az account show</code></li>
+<li><code>az login</code> e depois <code>az account show</code> (o "quem sou eu?" da Azure).</li>
 </ol>
-<h2>7.2 Bootstrap</h2>
+<h2>7.2 O bootstrap</h2>
 <pre><code class="language-bash">cd infra/azure/bootstrap
 terraform init
 terraform apply \
   -var subscription_id=$(az account show --query id -o tsv) \
   -var github_repo=USUARIO/cloud-lab \
-  -var alert_email=ELA@exemplo.com
+  -var alert_email=VOCE@exemplo.com
 terraform output
 </code></pre>
 <p>Leia:
-- Por que a CI tem <code>Contributor</code> <strong>só no resource group da app</strong>, e não na assinatura?
-- Por que <code>shared_access_key_enabled = false</code> no storage e <code>admin_enabled = false</code> no ACR?
-- Como o Container App puxa imagem do ACR <strong>sem senha</strong>? (identidade gerenciada + <code>AcrPull</code>)</p>
+- Por que a CI tem <code>Contributor</code> <strong>só no resource group da app</strong>, e não na assinatura inteira?
+- Por que <code>shared_access_key_enabled = false</code> e <code>admin_enabled = false</code>? (dica: desliga todos os caminhos de autenticação por chave — só entra identidade)
+- Como o Container App baixa a imagem do ACR <strong>sem senha</strong>? (dica: ele tem uma identidade própria — a managed identity + <code>AcrPull</code>)</p>
 <h2>7.3 Configurar o GitHub</h2>
 <table>
 <thead>
@@ -157,62 +225,62 @@ terraform output
 </table>
 <h2>7.4 Deploy</h2>
 <p><em>Actions → azure → Run workflow → apply</em>. A URL aparece no resumo do workflow.</p>
-<p>Teste: <code>curl &lt;url&gt;/health</code>. Repare que a primeira chamada demora. Por quê? (<code>min_replicas = 0</code>, cold start)</p>
+<p>Teste: <code>curl &lt;url&gt;/health</code>. Repare que a primeira chamada demora. Por quê? (<code>min_replicas = 0</code> — a app escala para zero para não cobrar, e subir de novo leva uns segundos. É o <em>cold start</em>: economia tem um custo em latência.)</p>
 <h2>7.5 Exercícios</h2>
 <ol>
-<li><strong>Tabela de equivalências</strong>, preencha:</li>
+<li><strong>Tabela de equivalências</strong> — num papel, preencha a coluna Azure de cabeça, depois confira com a tabela de cima:</li>
 </ol>
 <table>
 <thead>
 <tr>
 <th>AWS</th>
-<th>Azure</th>
+<th>Azure (sua resposta)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Conta</td>
-<td>Assinatura (+ tenant)</td>
+<td>?</td>
 </tr>
 <tr>
 <td>IAM role + OIDC provider</td>
-<td>App registration + federated credential</td>
+<td>?</td>
 </tr>
 <tr>
 <td>Política IAM</td>
-<td>Role assignment (RBAC) com escopo</td>
+<td>?</td>
 </tr>
 <tr>
 <td>S3 (state)</td>
-<td>Storage account + container</td>
+<td>?</td>
 </tr>
 <tr>
 <td>ECR</td>
-<td>ACR</td>
+<td>?</td>
 </tr>
 <tr>
 <td>VPC + subnets</td>
-<td>? (Container Apps cria uma gerenciada; dá para trazer a sua VNet)</td>
+<td>?</td>
 </tr>
 <tr>
 <td>ECS cluster</td>
-<td>Container Apps environment</td>
+<td>?</td>
 </tr>
 <tr>
 <td>Task definition + service + ALB</td>
-<td>Container App (ingress incluso)</td>
+<td>?</td>
 </tr>
 <tr>
 <td>Security group no ALB</td>
-<td><code>ip_security_restriction</code> no ingress</td>
+<td>?</td>
 </tr>
 <tr>
 <td>CloudWatch Logs</td>
-<td>Log Analytics</td>
+<td>?</td>
 </tr>
 <tr>
 <td>AWS Budgets</td>
-<td>Cost Management budgets</td>
+<td>?</td>
 </tr>
 </tbody>
 </table>
@@ -222,13 +290,13 @@ terraform output
    ContainerAppConsoleLogs_CL
    | where Log_s contains "ERROR"
    | order by TimeGenerated desc</code>
-   Compare com o CloudWatch Logs Insights da Fase 6.</li>
-<li><strong>Escala:</strong> gere carga com <code>hey</code> e veja as réplicas subirem (<em>Revisions and replicas</em>). Depois de alguns minutos sem tráfego, elas voltam a zero.</li>
-<li><strong>Revisões:</strong> troque <code>revision_mode</code> para <code>Multiple</code> e faça um canary de 80/20 entre duas versões.</li>
-<li><strong>Reflexão:</strong> o que foi mais fácil em cada nuvem? O que a Azure abstrai que a AWS deixa explícito, e vice-versa?</li>
+   Compare com o CloudWatch Logs Insights da Fase 6 — mesma ideia, outra linguagem de query.</li>
+<li><strong>Escala:</strong> gere carga com <code>hey</code> e veja as réplicas subirem (<em>Revisions and replicas</em>). Depois de alguns minutos sem tráfego, voltam a zero.</li>
+<li><strong>Revisões:</strong> troque <code>revision_mode</code> para <code>Multiple</code> e faça um deploy canary 80/20 entre duas versões — 80% do tráfego para a estável e 20% para a nova, antes de promover.</li>
+<li><strong>Reflexão:</strong> o que foi mais fácil em cada nuvem? O que a Azure abstrai que a AWS deixa você montar na mão, e vice-versa?</li>
 </ol>
 <h2> Fim do lab</h2>
-<p>Se você chegou até aqui, já tem material para um portfólio: repositório com app, IaC multi-cloud, CI/CD com OIDC e observabilidade. Próximos passos possíveis: certificação AWS Cloud Practitioner ou AZ-900, e depois EKS/AKS.</p>
+<p>Se você chegou até aqui, já tem um portfólio de respeito: repositório com app, infraestrutura como código em duas nuvens, CI/CD com identidades temporárias e observabilidade completa. Próximos passos possíveis: certificação AWS Cloud Practitioner ou AZ-900, e depois EKS/AKS.</p>
 <div class="phase-done" id="phase-done"></div>
 <footer-nav>
   <span><a class="navlink" href="fase-6.html">← Fase 6 — AWS</a></span><span></span>

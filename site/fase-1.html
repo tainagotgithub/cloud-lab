@@ -106,11 +106,11 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <a href="fase-7.html" data-page="fase-7">Fase 7 — Azure<span class="done">✓</span></a></nav>
 <main>
 <h1>Fase 1 — Containers</h1>
-<p><strong>Objetivo:</strong> empacotar a API numa imagem, entender camadas e rodar a stack completa com compose.</p>
+<p><strong>Objetivo:</strong> empacotar a API numa imagem, entender como ela é construída e subir a stack inteira com um comando só.</p>
 <h2>O que é o Docker, afinal?</h2>
-<p>Um <strong>container</strong> é um processo comum do Linux — como o seu terminal ou o navegador — mas embrulhado com isolamento: ele tem <em>o próprio</em> sistema de arquivos, a própria rede e o próprio pedaço de CPU/memória, e acha que está sozinho na máquina. Não é uma VM: não tem sistema operacional inteiro dentro, por isso sobe em milissegundos e pesa megabytes, não gigabytes.</p>
-<p>(O "pulo do gato" no Mac: o Docker Desktop roda uma VM Linux escondida — containers só existem em Linux. Quando algo parecer "perto demais do metal", lembre que tem essa VM no meio.)</p>
-<p>As peças que você vai usar:</p>
+<p>Um <strong>container</strong> é um processo comum do Linux — como o seu terminal ou o navegador — mas isolado: ele tem <em>o próprio</em> sistema de arquivos, a própria rede e um limite próprio de CPU/memória. Não é uma máquina virtual: não carrega um computador inteiro dentro, por isso sobe em milissegundos e pesa megabytes, não gigabytes.</p>
+<p>(Detalhe de Mac: containers só existem em Linux, então o Docker Desktop roda uma VM Linux nos bastidores. Se algum comportamento parecer estranho, lembre que ela está lá.)</p>
+<p>As peças que você vai usar o tempo todo:</p>
 <table>
 <thead>
 <tr>
@@ -127,17 +127,17 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 </tr>
 <tr>
 <td><strong>imagem</strong></td>
-<td>o resultado do build — imutável, versionada por tag</td>
+<td>a app empacotada e imutável</td>
 <td><code>docker images</code></td>
 </tr>
 <tr>
 <td><strong>container</strong></td>
-<td>a imagem <em>rodando</em> — nasce, morre, é substituída</td>
+<td>a imagem <em>rodando</em>: uma instância viva</td>
 <td><code>docker ps</code></td>
 </tr>
 <tr>
 <td><strong>camadas</strong></td>
-<td>cada instrução do Dockerfile vira uma camada reaproveitável (cache)</td>
+<td>cada instrução da receita vira uma camada reaproveitável (é o cache!)</td>
 <td><code>docker history</code></td>
 </tr>
 <tr>
@@ -147,67 +147,69 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 </tr>
 <tr>
 <td><strong>registry</strong></td>
-<td>a "estante" onde imagens moram para serem baixadas</td>
+<td>o repositório onde imagens ficam guardadas para download</td>
 <td><code>docker pull/push</code>, ECR/GHCR nas fases 5-6</td>
 </tr>
 </tbody>
 </table>
-<p>O ciclo de vida que você vai repetir o curso inteiro:</p>
-<pre><code>Dockerfile  --build--&gt;  imagem  --run--&gt;  container  --para--&gt;  morre e é substituído
-     (receita)         (pacote)           (processo)
+<p>O ciclo que você vai repetir o curso inteiro:</p>
+<pre><code>Dockerfile  --build--&gt;  imagem  --run--&gt;  container  --morre--&gt;  é substituído
+ (receita)            (pacote)          (instância)
 </code></pre>
 <p>E a frase que resolve 80% dos problemas: <strong>container não atualiza, container é trocado</strong>. Mudou o código? Rebuild + recriar. Por isso <code>docker compose up -d --build</code> é o comando do dia a dia.</p>
-<h2>1.1 Imagem ingênua vs. imagem bem feita</h2>
+<h2>1.1 Imagem simples vs. imagem multi-stage</h2>
 <pre><code class="language-bash">cd app
 docker build -f Dockerfile.simples -t cloud-lab:simples .
 docker build -t cloud-lab:multistage .
 docker images | grep cloud-lab
 </code></pre>
 <p><strong>Perguntas:</strong>
-- Qual é a diferença de tamanho? De onde ela vem? (dica: <code>python:3.12</code> vs <code>python:3.12-slim</code>)
+- Qual é a diferença de tamanho? De onde ela vem? (dica: <code>python:3.12</code> traz o toolchain completo; <code>python:3.12-slim</code> só o necessário para rodar)
 - <code>docker history cloud-lab:multistage</code>: cada linha é uma camada. Qual é a maior?
-- Por que o <code>COPY requirements.txt</code> vem <strong>antes</strong> do <code>COPY src</code>? Mude uma linha de <code>main.py</code>, rebuilde as duas imagens e compare o tempo (cache de camadas).
-- Por que existe <code>USER appuser</code>? Rode <code>docker run --rm cloud-lab:simples whoami</code> e <code>docker run --rm cloud-lab:multistage whoami</code>.</p>
+- Por que o <code>COPY requirements.txt</code> vem <strong>antes</strong> do <code>COPY src</code>? Mude uma linha de <code>main.py</code>, rebuilde as duas imagens e compare o tempo. (dica: o Docker só refaz as camadas a partir da primeira que mudou — o que muda pouco fica no início da receita, o que muda sempre fica no fim)
+- Por que existe <code>USER appuser</code>? Rode <code>docker run --rm cloud-lab:simples whoami</code> e <code>docker run --rm cloud-lab:multistage whoami</code>. (dica: se alguém comprometer o container, fica com os privilégios de quem estiver lá dentro — melhor que seja um usuário sem poderes)</p>
 <h2>1.2 Rodando um container na mão</h2>
 <pre><code class="language-bash">docker run -d --name api -p 8000:8000 cloud-lab:multistage
 docker ps                      # repare na coluna STATUS → (healthy)
-docker logs -f api
-docker exec -it api sh         # &quot;entrar&quot; no container
-docker inspect api | less      # procure: IPAddress, Health, Env
-docker rm -f api
+docker logs -f api             # o log do container (Ctrl+C sai, ele segue rodando)
+docker exec -it api sh         # abre um shell dentro do container
+docker inspect api | less      # a ficha completa: IPAddress, Health, Env
+docker rm -f api               # mata e remove o container
 </code></pre>
-<h2>1.3 Stack completa com compose</h2>
+<h2>1.3 A stack inteira com compose</h2>
+<p>Um container sozinho é pouco. O <strong>compose</strong> declara a stack inteira num arquivo: app, banco, proxy (nginx) e monitoramento — quem conversa com quem, quem depende de quem.</p>
 <pre><code class="language-bash">cd local
-cp .env.example .env     # edite as senhas
+cp .env.example .env     # preencha as duas senhas
 docker compose up -d --build
 docker compose ps
 curl localhost:8080/health
-# abra também http://localhost:8080/ui no navegador — o painel visual da app
+# abra também http://localhost:8080/ui no navegador — a interface da app
 curl -X POST localhost:8080/notes -H 'content-type: application/json' -d '{&quot;text&quot;:&quot;persistiu?&quot;}'
 docker compose restart app
 curl localhost:8080/notes   # e agora, persistiu? por quê?
 </code></pre>
 <p><strong>Perguntas:</strong>
-- Abra o <code>compose.yml</code>. A app está nas redes <code>backend</code> e <code>monitoring</code>, e o banco só na <code>backend</code>. O que isso impede?
-- Por que as portas estão publicadas como <code>127.0.0.1:8080</code> e não só <code>8080</code>?
-- O que o <code>depends_on: condition: service_healthy</code> garante? Tire o <code>condition</code>, derrube tudo (<code>docker compose down</code>) e suba de novo algumas vezes. Alguma vez a app sobe antes do banco?
-- <code>docker compose down</code> vs <code>docker compose down -v</code>: o que cada um apaga?</p>
+- Abra o <code>compose.yml</code>. A app está nas redes <code>backend</code> e <code>monitoring</code>, mas o banco só no <code>backend</code>. O que isso impede? (dica: o Prometheus tentaria acessar o banco e nem consegue resolver o nome)
+- Por que as portas são publicadas como <code>127.0.0.1:8080</code> e não só <code>8080</code>? (releia "Portas" na fase 0)
+- O que o <code>depends_on: condition: service_healthy</code> garante? (dica: a app só sobe depois que o healthcheck do banco passa. Remova o <code>condition</code>, derrube tudo com <code>docker compose down</code> e suba de novo algumas vezes — alguma vez a app sobe antes do banco?)
+- <code>docker compose down</code> vs <code>docker compose down -v</code>: o que cada um apaga? (dica: um preserva o volume <code>db-data</code>; o outro apaga junto)</p>
 <h2>1.4 Teste de carga</h2>
-<pre><code class="language-bash"># instale o hey (https://github.com/rakyll/hey) ou o k6
+<pre><code class="language-bash"># o hey é uma ferramenta de benchmark HTTP (brew install hey)
 hey -z 30s -c 10 http://localhost:8080/notes
 hey -z 30s -c 10 &quot;http://localhost:8080/slow?seconds=0.3&quot;
 </code></pre>
-<p>Anote req/s e latência p95. Esses números serão comparados na Fase 2 e na AWS.</p>
-<h2>1.5 Escalar</h2>
+<p>Anote req/s e latência p95. Esses números voltam na Fase 2 e na AWS — é assim que se prova "ficou mais rápido" em vez de "parece mais rápido".</p>
+<h2>1.5 Escalar — mais réplicas do mesmo container</h2>
 <pre><code class="language-bash">docker compose up -d --scale app=3
 for i in $(seq 1 10); do curl -s localhost:8080/ | grep -o '&quot;host&quot;:&quot;[^&quot;]*&quot;'; done
 </code></pre>
-<p><strong>Pergunta:</strong> quem está distribuindo as requisições entre as 3 réplicas? (dica: veja <code>local/nginx/default.conf</code>)</p>
+<p>Cada resposta vem de um <code>host</code> diferente — são as 3 réplicas se revezando. (Em http://localhost:8080/ui, recarregue e veja o hostname mudando.)</p>
+<p><strong>Pergunta:</strong> quem está distribuindo os pedidos entre as 3 réplicas? (dica: veja <code>local/nginx/default.conf</code> — o nginx resolve o nome <code>app</code> no DNS do Docker e repassa um pedido para cada endereço)</p>
 <h2> Pronto quando você conseguir explicar</h2>
 <ul>
 <li>a diferença entre imagem e container</li>
-<li>o que é uma camada e por que a ordem importa</li>
-<li>como a app encontra o banco pelo nome <code>db</code></li>
+<li>o que é uma camada e por que a ordem do Dockerfile importa (cache!)</li>
+<li>como a app acha o banco pelo nome <code>db</code> (o DNS interno do Docker)</li>
 </ul>
 <div class="phase-done" id="phase-done"></div>
 <footer-nav>
