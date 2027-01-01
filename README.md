@@ -33,6 +33,16 @@ docker compose up -d --build
 
 Para derrubar tudo: `docker compose down` (mantém os dados) · `docker compose down -v` (**apaga os dados**).
 
+## Documentação do lab
+
+Os exercícios ficam em `site/` como páginas interativas (checklists, copiar comandos, progresso salvo no navegador). Para abrir de novo depois de fechar a aba:
+
+- **Clique duplo** em `abrir-docs.command` na raiz do projeto, ou
+- `open site/index.html` no terminal, ou
+- abra o arquivo `site/index.html` direto no Finder
+
+Se editar os `.md` em `exercicios/`, regenere o site com `python3 tools/build_site.py`.
+
 ## Roteiro
 
 | Fase | Tema | Onde | Custo |
