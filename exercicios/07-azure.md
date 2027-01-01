@@ -26,6 +26,8 @@ Se na AWS o load balancer era o ALB e o orquestrador o ECS, na Azure os nomes mu
 | CloudWatch Logs | Log Analytics | os logs |
 | AWS Budgets | Cost Management budgets | o alerta de gasto |
 
+**Docs desta fase:** [Terraform — Azure provider](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs) · [Container Apps](https://learn.microsoft.com/azure/container-apps/overview) · [Azure CLI](https://learn.microsoft.com/cli/azure/) · [Kusto (KQL)](https://learn.microsoft.com/azure/data-explorer/kusto/query/)
+
 ## 7.1 Conta e acesso
 
 1. Criar a conta, ativar MFA.

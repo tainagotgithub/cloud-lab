@@ -2,6 +2,8 @@
 
 **Objetivo:** deixar a máquina pronta e nivelar os conceitos que aparecem em todas as fases.
 
+**Docs desta fase:** [curl](https://curl.se/docs/manpage.html) · [códigos de status HTTP (MDN)](https://developer.mozilla.org/pt-BR/docs/Web/HTTP/Status) · [Docker — visão geral](https://docs.docker.com/get-started/overview/)
+
 ## Ferramentas
 
 | Ferramenta | Para quê | Verificar com |

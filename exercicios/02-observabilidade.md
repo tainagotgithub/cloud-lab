@@ -2,6 +2,8 @@
 
 **Objetivo:** aprender a *enxergar* o que a app está fazendo — métricas, dashboards e alertas — sem nenhuma ferramenta paga.
 
+**Docs desta fase:** [Prometheus — queries](https://prometheus.io/docs/prometheus/latest/querying/basics/) · [PromQL — exemplos](https://prometheus.io/docs/prometheus/latest/querying/examples/) · [funções PromQL](https://prometheus.io/docs/prometheus/latest/querying/functions/) · [regras de alerta](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/) · [Grafana — dashboards](https://grafana.com/docs/grafana/latest/dashboards/) · [Alertmanager](https://prometheus.io/docs/alerting/latest/alertmanager/)
+
 **Antes de começar:** a stack do compose precisa estar no ar (`cd local && docker compose up -d --build`). Confira com `docker compose ps` — devem aparecer 7 serviços `Up`.
 
 Três endereços para decorar:
@@ -28,6 +30,8 @@ a app expõe seus números em /metrics  →  o Prometheus coleta a cada 15s (scr
 
 ```bash
 docker compose exec app python -c "import urllib.request;print(urllib.request.urlopen('http://localhost:8000/metrics').read().decode()[:1500])"
+# ↑ roda um Python de uma linha DENTRO do container app: chama /metrics
+#   e imprime os primeiros 1500 caracteres da resposta
 ```
 
 Você vai ver linhas como:

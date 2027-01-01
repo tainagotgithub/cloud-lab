@@ -2,6 +2,8 @@
 
 **Objetivo:** sair de "eu subo os containers na mão" para "eu descrevo o estado que quero e o orquestrador garante".
 
+**Docs desta fase:** [Docker Swarm](https://docs.docker.com/engine/swarm/) · [stack deploy](https://docs.docker.com/reference/cli/docker/stack/deploy/) · [kind](https://kind.sigs.k8s.io/) · [kubectl](https://kubernetes.io/docs/reference/kubectl/) · [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/) · [probes](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/)
+
 ## O que é um orquestrador?
 
 Até agora, você gerenciava cada container um por um. Um **orquestrador** inverte isso: você declara o estado desejado ("quero 3 réplicas da app, sempre saudáveis") e ele trabalha 24h para manter a realidade igual à declaração:
@@ -25,9 +27,11 @@ docker service ps lab_app
 for i in $(seq 1 10); do curl -s localhost:8081/ | grep -o '"host":"[^"]*"'; done
 ```
 
+(O `for` é o mesmo da fase 1: chama a API 10 vezes e imprime só o campo `host` de cada resposta — você vê o tráfego se revezando entre as réplicas.)
+
 **Experimentos:**
 1. **Autocura:** `docker ps`, pegue o ID de um container da app e rode `docker kill <id>`. Rode `docker service ps lab_app` em seguida. O que aconteceu? (O orquestrador viu "3 declaradas, 2 rodando" e criou uma réplica nova em segundos)
-2. **Rolling update:** mude `APP_VERSION` para `swarm-v2` no `stack.yml` e rode o `deploy` de novo. Em outra divisão do Ghostty deixe rodando `while true; do curl -s localhost:8081/ | grep -o '"version":"[^"]*"'; sleep 0.5; done`. Alguma requisição falhou? (A configuração `start-first` sobe a réplica nova *antes* de derrubar a velha)
+2. **Rolling update:** mude `APP_VERSION` para `swarm-v2` no `stack.yml` e rode o `deploy` de novo. Em outra divisão do Ghostty deixe rodando `while true; do curl -s localhost:8081/ | grep -o '"version":"[^"]*"'; sleep 0.5; done` — é um loop infinito: chama a API, imprime só o campo `version`, espera meio segundo (`sleep 0.5`) e recomeça; `Ctrl+C` para parar. Você vai ver as respostas mudando de `swarm-v1` para `swarm-v2` ao vivo. Alguma requisição falhou? (A configuração `start-first` sobe a réplica nova *antes* de derrubar a velha)
 3. **Escala:** `docker service scale lab_app=5`
 
 Para sair: `docker stack rm lab && docker swarm leave --force`

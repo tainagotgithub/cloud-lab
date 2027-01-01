@@ -107,6 +107,7 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <main>
 <h1>Fase 1 — Containers</h1>
 <p><strong>Objetivo:</strong> empacotar a API numa imagem, entender como ela é construída e subir a stack inteira com um comando só.</p>
+<p><strong>Docs desta fase:</strong> <a href="https://docs.docker.com/reference/dockerfile/">Dockerfile reference</a> · <a href="https://docs.docker.com/reference/cli/docker/image/build/">docker build</a> · <a href="https://docs.docker.com/reference/cli/docker/container/run/">docker run</a> · <a href="https://docs.docker.com/reference/compose-file/">Compose file</a> · <a href="https://github.com/rakyll/hey">hey</a></p>
 <h2>O que é o Docker, afinal?</h2>
 <p>Um <strong>container</strong> é um processo comum do Linux — como o seu terminal ou o navegador — mas isolado: ele tem <em>o próprio</em> sistema de arquivos, a própria rede e um limite próprio de CPU/memória. Não é uma máquina virtual: não carrega um computador inteiro dentro, por isso sobe em milissegundos e pesa megabytes, não gigabytes.</p>
 <p>(Detalhe de Mac: containers só existem em Linux, então o Docker Desktop roda uma VM Linux nos bastidores. Se algum comportamento parecer estranho, lembre que ela está lá.)</p>
@@ -199,6 +200,7 @@ curl localhost:8080/notes   # e agora, persistiu? por quê?
 - <code>docker compose down</code> vs <code>docker compose down -v</code>: o que cada um apaga? (dica: um preserva o volume <code>db-data</code>; o outro apaga junto)</p>
 <h2>1.4 Teste de carga</h2>
 <pre><code class="language-bash"># o hey é uma ferramenta de benchmark HTTP (brew install hey)
+# -z = por quanto tempo   -c = quantas conexões simultâneas
 hey -z 30s -c 10 http://localhost:8080/notes
 hey -z 30s -c 10 &quot;http://localhost:8080/slow?seconds=0.3&quot;
 </code></pre>
@@ -207,7 +209,15 @@ hey -z 30s -c 10 &quot;http://localhost:8080/slow?seconds=0.3&quot;
 <pre><code class="language-bash">docker compose up -d --scale app=3
 for i in $(seq 1 10); do curl -s localhost:8080/ | grep -o '&quot;host&quot;:&quot;[^&quot;]*&quot;'; done
 </code></pre>
-<p>Cada resposta vem de um <code>host</code> diferente — são as 3 réplicas se revezando. (Em http://localhost:8080/ui, recarregue e veja o hostname mudando.)</p>
+<p>Decifrando a linha do <code>for</code>, pedaço por pedaço:</p>
+<ul>
+<li><code>for i in $(seq 1 10)</code> — repete o que vem depois 10 vezes (<code>seq 1 10</code> gera os números 1 a 10; a variável <code>i</code> nem é usada, só serve para contar)</li>
+<li><code>curl -s localhost:8080/</code> — chama a API em silêncio (<code>-s</code> esconde a barra de progresso)</li>
+<li><code>|</code> — o pipe: manda a saída do <code>curl</code> como entrada do próximo comando</li>
+<li><code>grep -o '"host":"[^"]*"'</code> — o <code>-o</code> imprime só o trecho que casa com o padrão. <code>"host":"[^"]*"</code> quer dizer: o texto <code>"host":"</code> seguido de qualquer coisa que não seja aspas, até a próxima <code>"</code> — ou seja, só o valor do host, em vez do JSON inteiro</li>
+<li><code>; done</code> — fecha o loop</li>
+</ul>
+<p>Resultado: 10 linhas, uma por resposta — e os hosts aparecem se revezando, porque cada uma veio de uma das 3 réplicas. (Em http://localhost:8080/ui, recarregue e veja o hostname mudando.)</p>
 <p><strong>Pergunta:</strong> quem está distribuindo os pedidos entre as 3 réplicas? (dica: veja <code>local/nginx/default.conf</code> — o nginx resolve o nome <code>app</code> no DNS do Docker e repassa um pedido para cada endereço)</p>
 <h2> Pronto quando você conseguir explicar</h2>
 <ul>

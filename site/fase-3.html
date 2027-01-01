@@ -107,6 +107,7 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <main>
 <h1>Fase 3 — Orquestração</h1>
 <p><strong>Objetivo:</strong> sair de "eu subo os containers na mão" para "eu descrevo o estado que quero e o orquestrador garante".</p>
+<p><strong>Docs desta fase:</strong> <a href="https://docs.docker.com/engine/swarm/">Docker Swarm</a> · <a href="https://docs.docker.com/reference/cli/docker/stack/deploy/">stack deploy</a> · <a href="https://kind.sigs.k8s.io/">kind</a> · <a href="https://kubernetes.io/docs/reference/kubectl/">kubectl</a> · <a href="https://kubernetes.io/docs/concepts/workloads/controllers/deployment/">Deployments</a> · <a href="https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/">probes</a></p>
 <h2>O que é um orquestrador?</h2>
 <p>Até agora, você gerenciava cada container um por um. Um <strong>orquestrador</strong> inverte isso: você declara o estado desejado ("quero 3 réplicas da app, sempre saudáveis") e ele trabalha 24h para manter a realidade igual à declaração:</p>
 <ul>
@@ -125,9 +126,10 @@ docker service ls
 docker service ps lab_app
 for i in $(seq 1 10); do curl -s localhost:8081/ | grep -o '&quot;host&quot;:&quot;[^&quot;]*&quot;'; done
 </code></pre>
+<p>(O <code>for</code> é o mesmo da fase 1: chama a API 10 vezes e imprime só o campo <code>host</code> de cada resposta — você vê o tráfego se revezando entre as réplicas.)</p>
 <p><strong>Experimentos:</strong>
 1. <strong>Autocura:</strong> <code>docker ps</code>, pegue o ID de um container da app e rode <code>docker kill &lt;id&gt;</code>. Rode <code>docker service ps lab_app</code> em seguida. O que aconteceu? (O orquestrador viu "3 declaradas, 2 rodando" e criou uma réplica nova em segundos)
-2. <strong>Rolling update:</strong> mude <code>APP_VERSION</code> para <code>swarm-v2</code> no <code>stack.yml</code> e rode o <code>deploy</code> de novo. Em outra divisão do Ghostty deixe rodando <code>while true; do curl -s localhost:8081/ | grep -o '"version":"[^"]*"'; sleep 0.5; done</code>. Alguma requisição falhou? (A configuração <code>start-first</code> sobe a réplica nova <em>antes</em> de derrubar a velha)
+2. <strong>Rolling update:</strong> mude <code>APP_VERSION</code> para <code>swarm-v2</code> no <code>stack.yml</code> e rode o <code>deploy</code> de novo. Em outra divisão do Ghostty deixe rodando <code>while true; do curl -s localhost:8081/ | grep -o '"version":"[^"]*"'; sleep 0.5; done</code> — é um loop infinito: chama a API, imprime só o campo <code>version</code>, espera meio segundo (<code>sleep 0.5</code>) e recomeça; <code>Ctrl+C</code> para parar. Você vai ver as respostas mudando de <code>swarm-v1</code> para <code>swarm-v2</code> ao vivo. Alguma requisição falhou? (A configuração <code>start-first</code> sobe a réplica nova <em>antes</em> de derrubar a velha)
 3. <strong>Escala:</strong> <code>docker service scale lab_app=5</code></p>
 <p>Para sair: <code>docker stack rm lab &amp;&amp; docker swarm leave --force</code></p>
 <blockquote>

@@ -2,6 +2,8 @@
 
 **Objetivo:** empacotar a API numa imagem, entender como ela é construída e subir a stack inteira com um comando só.
 
+**Docs desta fase:** [Dockerfile reference](https://docs.docker.com/reference/dockerfile/) · [docker build](https://docs.docker.com/reference/cli/docker/image/build/) · [docker run](https://docs.docker.com/reference/cli/docker/container/run/) · [Compose file](https://docs.docker.com/reference/compose-file/) · [hey](https://github.com/rakyll/hey)
+
 ## O que é o Docker, afinal?
 
 Um **container** é um processo comum do Linux — como o seu terminal ou o navegador — mas isolado: ele tem *o próprio* sistema de arquivos, a própria rede e um limite próprio de CPU/memória. Não é uma máquina virtual: não carrega um computador inteiro dentro, por isso sobe em milissegundos e pesa megabytes, não gigabytes.
@@ -88,6 +90,7 @@ Por que usar nome e não IP? Porque o IP do container muda a cada restart — o 
 
 ```bash
 # o hey é uma ferramenta de benchmark HTTP (brew install hey)
+# -z = por quanto tempo   -c = quantas conexões simultâneas
 hey -z 30s -c 10 http://localhost:8080/notes
 hey -z 30s -c 10 "http://localhost:8080/slow?seconds=0.3"
 ```
@@ -101,7 +104,15 @@ docker compose up -d --scale app=3
 for i in $(seq 1 10); do curl -s localhost:8080/ | grep -o '"host":"[^"]*"'; done
 ```
 
-Cada resposta vem de um `host` diferente — são as 3 réplicas se revezando. (Em http://localhost:8080/ui, recarregue e veja o hostname mudando.)
+Decifrando a linha do `for`, pedaço por pedaço:
+
+- `for i in $(seq 1 10)` — repete o que vem depois 10 vezes (`seq 1 10` gera os números 1 a 10; a variável `i` nem é usada, só serve para contar)
+- `curl -s localhost:8080/` — chama a API em silêncio (`-s` esconde a barra de progresso)
+- `|` — o pipe: manda a saída do `curl` como entrada do próximo comando
+- `grep -o '"host":"[^"]*"'` — o `-o` imprime só o trecho que casa com o padrão. `"host":"[^"]*"` quer dizer: o texto `"host":"` seguido de qualquer coisa que não seja aspas, até a próxima `"` — ou seja, só o valor do host, em vez do JSON inteiro
+- `; done` — fecha o loop
+
+Resultado: 10 linhas, uma por resposta — e os hosts aparecem se revezando, porque cada uma veio de uma das 3 réplicas. (Em http://localhost:8080/ui, recarregue e veja o hostname mudando.)
 
 **Pergunta:** quem está distribuindo os pedidos entre as 3 réplicas? (dica: veja `local/nginx/default.conf` — o nginx resolve o nome `app` no DNS do Docker e repassa um pedido para cada endereço)
 

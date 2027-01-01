@@ -107,6 +107,7 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <main>
 <h1>Fase 2 — Observabilidade</h1>
 <p><strong>Objetivo:</strong> aprender a <em>enxergar</em> o que a app está fazendo — métricas, dashboards e alertas — sem nenhuma ferramenta paga.</p>
+<p><strong>Docs desta fase:</strong> <a href="https://prometheus.io/docs/prometheus/latest/querying/basics/">Prometheus — queries</a> · <a href="https://prometheus.io/docs/prometheus/latest/querying/examples/">PromQL — exemplos</a> · <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/">funções PromQL</a> · <a href="https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/">regras de alerta</a> · <a href="https://grafana.com/docs/grafana/latest/dashboards/">Grafana — dashboards</a> · <a href="https://prometheus.io/docs/alerting/latest/alertmanager/">Alertmanager</a></p>
 <p><strong>Antes de começar:</strong> a stack do compose precisa estar no ar (<code>cd local &amp;&amp; docker compose up -d --build</code>). Confira com <code>docker compose ps</code> — devem aparecer 7 serviços <code>Up</code>.</p>
 <p>Três endereços para decorar:</p>
 <table>
@@ -145,6 +146,8 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 </code></pre>
 <p><strong>Veja a matéria-prima.</strong> A app publica as métricas como texto puro em <code>/metrics</code>. Olhe:</p>
 <pre><code class="language-bash">docker compose exec app python -c &quot;import urllib.request;print(urllib.request.urlopen('http://localhost:8000/metrics').read().decode()[:1500])&quot;
+# ↑ roda um Python de uma linha DENTRO do container app: chama /metrics
+#   e imprime os primeiros 1500 caracteres da resposta
 </code></pre>
 <p>Você vai ver linhas como:</p>
 <pre><code>http_requests_total{method=&quot;GET&quot;,path=&quot;/notes&quot;,status=&quot;200&quot;} 42.0

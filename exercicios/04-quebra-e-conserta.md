@@ -2,6 +2,8 @@
 
 **Objetivo:** treinar investigação. Uma pessoa quebra algo em segredo, a outra recebe só o **sintoma** (como num chamado de verdade) e investiga.
 
+**Docs desta fase:** [docker compose ps](https://docs.docker.com/reference/cli/docker/compose/ps/) · [docker inspect](https://docs.docker.com/reference/cli/docker/inspect/) · [docker stats](https://docs.docker.com/reference/cli/docker/container/stats/)
+
 **Regras do jogo**
 - Quem investiga só recebe o sintoma — nunca a causa.
 - Vale tudo para investigar: logs, métricas, `docker inspect`, `docker compose ps`, Grafana, ler o código.

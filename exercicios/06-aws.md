@@ -20,6 +20,8 @@
 | **OIDC** | a CI se autentica com identidade temporária, sem access key | credencial de visita que expira sozinha |
 | **state (S3)** | o arquivo onde o Terraform registra o que já criou | o diário de obra |
 
+**Docs desta fase:** [Terraform — AWS provider](https://registry.terraform.io/providers/hashicorp/aws/latest/docs) · [ECS e Fargate](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html) · [OIDC GitHub → AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws) · [aws configure sso](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html)
+
 ## 6.1 Conta e acesso (console, ~40 min)
 
 1. Criar a conta e ativar **MFA no usuário root** (a credencial mestre — depois de configurada, não se usa mais no dia a dia).
