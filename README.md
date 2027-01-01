@@ -91,8 +91,10 @@ cloud-lab/
 
 ## Regras de segurança do lab (que valem para a vida)
 
-- **Nenhuma credencial de longa duração.** A CI se autentica nas nuvens com identidade temporária (OIDC), não com access keys.
-- **Menor privilégio.** A role da AWS só pode mexer nos recursos do lab. Na Azure, só no resource group do lab.
-- **Nada aberto para o mundo.** O load balancer só aceita os IPs que você listar — e o Terraform se recusa a aplicar `0.0.0.0/0`.
-- **Segredos fora do git.** `.env` e `*.tfvars` nunca são commitados.
-- **Alerta de gasto.** As duas nuvens avisam por e-mail se a conta passar do limite.
+Essas 5 regras são o padrão de segurança que empresas sérias seguem — o lab aplica todas desde o início, para você aprender do jeito certo:
+
+- **Nenhuma credencial de longa duração.** Access key é uma senha que não expira: se vazar num print, num log ou num commit, quem achar entra na sua conta até você revogar. Em vez disso, a CI se apresenta às nuvens com **OIDC**: o GitHub emite um token assinado que diz "eu sou o workflow do repo X", a nuvem confere e devolve uma credencial que **expira em minutos**. Não existe segredo guardado para vazar. (Fases 6 e 7)
+- **Menor privilégio.** Cada peça recebe só o acesso que precisa, nada mais. A role da CI na AWS só pode criar/alterar os recursos do lab — e mesmo as roles que ela cria têm prefixo obrigatório (`cloud-lab-ecs-*`), então ela não consegue fabricar uma role mais poderosa que ela mesma. Na Azure, o mesmo vale para o resource group do lab. Se a CI for comprometida, o estrago fica confinado ao quintal do lab.
+- **Nada aberto para o mundo.** O load balancer das duas nuvens só aceita tráfego dos IPs que você listar em `allowed_cidrs` (tipicamente só o seu). E o Terraform **se recusa a aplicar** `0.0.0.0/0` — a validação no código bloqueia, não é só recomendação. "Abrir para o mundo" é a causa mais comum de vazamento de dados em cloud; aqui é literalmente impossível fazer por acidente.
+- **Segredos fora do git.** Senhas do banco, do Grafana e o IP da sua casa ficam em `.env` e `*.tfvars` — arquivos que o `.gitignore` bloqueia e que **nunca** vão para o GitHub. Segredo que entra num commit fica no histórico para sempre, mesmo se você apagar depois. Por isso a regra é: segredo nunca vira código.
+- **Alerta de gasto.** As duas nuvens enviam e-mail quando a conta passa do limite configurado (AWS Budgets e Cost Management). Nuvem cobra por hora — o alerta é o que separa "aprendi Terraform" de "recebi uma fatura surpresa".
