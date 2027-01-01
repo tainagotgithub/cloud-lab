@@ -107,6 +107,56 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 <main>
 <h1>Fase 1 — Containers</h1>
 <p><strong>Objetivo:</strong> empacotar a API numa imagem, entender camadas e rodar a stack completa com compose.</p>
+<h2>O que é o Docker, afinal?</h2>
+<p>Um <strong>container</strong> é um processo comum do Linux — como o seu terminal ou o navegador — mas embrulhado com isolamento: ele tem <em>o próprio</em> sistema de arquivos, a própria rede e o próprio pedaço de CPU/memória, e acha que está sozinho na máquina. Não é uma VM: não tem sistema operacional inteiro dentro, por isso sobe em milissegundos e pesa megabytes, não gigabytes.</p>
+<p>(O "pulo do gato" no Mac: o Docker Desktop roda uma VM Linux escondida — containers só existem em Linux. Quando algo parecer "perto demais do metal", lembre que tem essa VM no meio.)</p>
+<p>As peças que você vai usar:</p>
+<table>
+<thead>
+<tr>
+<th>Peça</th>
+<th>O que faz</th>
+<th>Onde você vê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Dockerfile</strong></td>
+<td>a receita da imagem, passo a passo</td>
+<td><code>app/Dockerfile</code></td>
+</tr>
+<tr>
+<td><strong>imagem</strong></td>
+<td>o resultado do build — imutável, versionada por tag</td>
+<td><code>docker images</code></td>
+</tr>
+<tr>
+<td><strong>container</strong></td>
+<td>a imagem <em>rodando</em> — nasce, morre, é substituída</td>
+<td><code>docker ps</code></td>
+</tr>
+<tr>
+<td><strong>camadas</strong></td>
+<td>cada instrução do Dockerfile vira uma camada reaproveitável (cache)</td>
+<td><code>docker history</code></td>
+</tr>
+<tr>
+<td><strong>daemon</strong></td>
+<td>o serviço que de fato constrói e roda tudo</td>
+<td><code>docker info</code></td>
+</tr>
+<tr>
+<td><strong>registry</strong></td>
+<td>a "estante" onde imagens moram para serem baixadas</td>
+<td><code>docker pull/push</code>, ECR/GHCR nas fases 5-6</td>
+</tr>
+</tbody>
+</table>
+<p>O ciclo de vida que você vai repetir o curso inteiro:</p>
+<pre><code>Dockerfile  --build--&gt;  imagem  --run--&gt;  container  --para--&gt;  morre e é substituído
+     (receita)         (pacote)           (processo)
+</code></pre>
+<p>E a frase que resolve 80% dos problemas: <strong>container não atualiza, container é trocado</strong>. Mudou o código? Rebuild + recriar. Por isso <code>docker compose up -d --build</code> é o comando do dia a dia.</p>
 <h2>1.1 Imagem ingênua vs. imagem bem feita</h2>
 <pre><code class="language-bash">cd app
 docker build -f Dockerfile.simples -t cloud-lab:simples .

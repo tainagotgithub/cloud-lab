@@ -2,6 +2,32 @@
 
 **Objetivo:** empacotar a API numa imagem, entender camadas e rodar a stack completa com compose.
 
+## O que é o Docker, afinal?
+
+Um **container** é um processo comum do Linux — como o seu terminal ou o navegador — mas embrulhado com isolamento: ele tem *o próprio* sistema de arquivos, a própria rede e o próprio pedaço de CPU/memória, e acha que está sozinho na máquina. Não é uma VM: não tem sistema operacional inteiro dentro, por isso sobe em milissegundos e pesa megabytes, não gigabytes.
+
+(O "pulo do gato" no Mac: o Docker Desktop roda uma VM Linux escondida — containers só existem em Linux. Quando algo parecer "perto demais do metal", lembre que tem essa VM no meio.)
+
+As peças que você vai usar:
+
+| Peça | O que faz | Onde você vê |
+|---|---|---|
+| **Dockerfile** | a receita da imagem, passo a passo | `app/Dockerfile` |
+| **imagem** | o resultado do build — imutável, versionada por tag | `docker images` |
+| **container** | a imagem *rodando* — nasce, morre, é substituída | `docker ps` |
+| **camadas** | cada instrução do Dockerfile vira uma camada reaproveitável (cache) | `docker history` |
+| **daemon** | o serviço que de fato constrói e roda tudo | `docker info` |
+| **registry** | a "estante" onde imagens moram para serem baixadas | `docker pull/push`, ECR/GHCR nas fases 5-6 |
+
+O ciclo de vida que você vai repetir o curso inteiro:
+
+```
+Dockerfile  --build-->  imagem  --run-->  container  --para-->  morre e é substituído
+     (receita)         (pacote)           (processo)
+```
+
+E a frase que resolve 80% dos problemas: **container não atualiza, container é trocado**. Mudou o código? Rebuild + recriar. Por isso `docker compose up -d --build` é o comando do dia a dia.
+
 ## 1.1 Imagem ingênua vs. imagem bem feita
 
 ```bash

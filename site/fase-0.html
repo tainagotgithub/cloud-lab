@@ -227,13 +227,79 @@ footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
 </tbody>
 </table>
 <p>Dica de ouro para o lab: uma aba para a app/logs, um painel dividido para <code>curl</code> e <code>hey</code>, e outra aba para editar arquivos.</p>
-<h2>Conceitos para conversar antes de começar (uns 30 min)</h2>
+<h2>Conceitos base — leia antes de começar</h2>
+<p>São 4 ideias que aparecem em <em>todas</em> as fases. Cada uma tem um mini-teste para fazer no terminal.</p>
+<h3>Cliente e servidor, HTTP</h3>
+<p>Tudo que você vai fazer é um programa pedindo algo para outro por HTTP. Sempre os mesmos 4 elementos:</p>
+<pre><code class="language-bash">curl -v localhost:8000/health
+</code></pre>
 <ul>
-<li><strong>Cliente e servidor, HTTP:</strong> o que acontece num <code>curl http://localhost:8080/health</code>? Método, status code, headers, corpo.</li>
-<li><strong>Portas:</strong> por que dois programas não podem escutar na mesma porta? O que é <code>127.0.0.1</code> e o que é <code>0.0.0.0</code>?</li>
-<li><strong>DNS:</strong> como um nome vira IP. Dentro do Docker existe um DNS próprio: é assim que a app encontra <code>db</code>.</li>
-<li><strong>Variáveis de ambiente:</strong> como configurar um programa sem mudar o código.</li>
+<li><strong>Método</strong> (<code>GET</code>, <code>POST</code>…): o <em>tipo</em> de ação. <code>curl -v</code> mostra na linha <code>&gt; GET /health</code>.</li>
+<li><strong>Status code</strong>: a resposta-resumo. <code>200</code> ok, <code>404</code> não existe, <code>500</code> o servidor quebrou, <code>503</code> "estou aqui mas minha dependência não".</li>
+<li><strong>Headers</strong>: etiquetas da conversa (<code>content-type</code>, <code>host</code>…). As linhas com <code>&gt;</code> são o que você envia, com <code>&lt;</code> o que recebe.</li>
+<li><strong>Corpo</strong>: o conteúdo — aqui, o JSON.</li>
 </ul>
+<p>Regra mental: <em>todo problema em cloud vira uma dessas 4 caixinhas</em>. "Não conecta" ≠ "retornou 500" — são falhas em lugares diferentes.</p>
+<h3>Portas</h3>
+<p>Uma porta é um "apartamento" do endereço IP: <code>localhost:8000</code> = máquina <code>localhost</code>, apartamento 8000. Duas regras:</p>
+<ul>
+<li><strong>Uma porta por IP só aceita um processo.</strong> Se o uvicorn já ocupa <code>8000</code>, um container com <code>-p 8000:...</code> falha com <code>port is already allocated</code>. É por isso que às vezes usamos <code>8001</code>, <code>8080</code>…</li>
+<li><strong><code>127.0.0.1</code> vs <code>0.0.0.0</code></strong>: publicar em <code>127.0.0.1:8080</code> = só a sua máquina alcança. <code>0.0.0.0:8080</code> (ou só <code>8080</code>) = qualquer um na sua rede alcança — inclusive o Wi-Fi do café. Em cloud, "security group aberto para o mundo" é exatamente isso.</li>
+</ul>
+<p>Teste: <code>lsof -i :8000</code> mostra quem está ouvindo a porta agora.</p>
+<h3>DNS</h3>
+<p>Ninguém decora IP; a gente usa <strong>nome</strong>. O DNS é a agenda telefônica que traduz <code>google.com</code> → <code>142.250.x.x</code>.</p>
+<p>O Docker tem um DNS interno: dentro da rede do compose, o nome <code>db</code> vira o IP do container do Postgres automaticamente. É por isso que o <code>DATABASE_URL</code> usa <code>@db:5432</code> e não um IP — containers morrem e voltam com IP novo, mas o nome continua o mesmo.</p>
+<p>Teste depois que a stack subir: <code>docker compose exec app python -c "import socket;print(socket.gethostbyname('db'))"</code> — o DNS do Docker respondendo.</p>
+<h3>Variáveis de ambiente</h3>
+<p>Configuração que mora <em>fora</em> do código. A mesma imagem roda em memória ou com Postgres dependendo de uma variável:</p>
+<pre><code class="language-bash"># sem DATABASE_URL → storage memory
+docker run --rm -e APP_VERSION=teste cloud-lab:local
+</code></pre>
+<p>O lab usa isso para tudo: <code>APP_VERSION</code>, <code>DATABASE_URL</code>, <code>LOG_LEVEL</code>, senhas no <code>.env</code>. Regra de ouro que o lab inteiro pratica: <strong>segredo e configuração nunca entram no código nem na imagem</strong>.</p>
+<h3>Um mapa dos atores que você vai ver o tempo todo</h3>
+<table>
+<thead>
+<tr>
+<th>Você ouve</th>
+<th>É</th>
+<th>Analogia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>imagem</td>
+<td>a receita empacotada da app (binário + libs), imutável</td>
+<td>o bolo assado e embalado</td>
+</tr>
+<tr>
+<td>container</td>
+<td>um processo rodando a partir de uma imagem</td>
+<td>a fatia servida do bolo</td>
+</tr>
+<tr>
+<td>volume</td>
+<td>disco persistente plugado num container</td>
+<td>o HD externo que sobrevive ao reboot</td>
+</tr>
+<tr>
+<td>rede</td>
+<td>o "Wi-Fi privado" entre containers</td>
+<td>condomínio: quem está dentro se fala pelo nome</td>
+</tr>
+<tr>
+<td>porta publicada</td>
+<td>a porta do container aberta para a sua máquina</td>
+<td>a portaria que repassa visita</td>
+</tr>
+<tr>
+<td>healthcheck</td>
+<td>teste periódico "está bem?" dentro do container</td>
+<td>o oxímetro do serviço</td>
+</tr>
+</tbody>
+</table>
+<p>A diferença imagem↔container é a mais importante do curso: <strong>você muda código → rebuild da imagem → container novo</strong>. O container antigo nunca "atualiza" — é substituído.</p>
 <h2>Primeiro contato com a API</h2>
 <pre><code class="language-bash">docker build -t cloud-lab:local app
 docker run -d --name api -p 8000:8000 cloud-lab:local

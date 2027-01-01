@@ -39,12 +39,65 @@ Você vai viver no terminal. Vale decorar esses atalhos do Ghostty (e do macOS):
 
 Dica de ouro para o lab: uma aba para a app/logs, um painel dividido para `curl` e `hey`, e outra aba para editar arquivos.
 
-## Conceitos para conversar antes de começar (uns 30 min)
+## Conceitos base — leia antes de começar
 
-- **Cliente e servidor, HTTP:** o que acontece num `curl http://localhost:8080/health`? Método, status code, headers, corpo.
-- **Portas:** por que dois programas não podem escutar na mesma porta? O que é `127.0.0.1` e o que é `0.0.0.0`?
-- **DNS:** como um nome vira IP. Dentro do Docker existe um DNS próprio: é assim que a app encontra `db`.
-- **Variáveis de ambiente:** como configurar um programa sem mudar o código.
+São 4 ideias que aparecem em *todas* as fases. Cada uma tem um mini-teste para fazer no terminal.
+
+### Cliente e servidor, HTTP
+
+Tudo que você vai fazer é um programa pedindo algo para outro por HTTP. Sempre os mesmos 4 elementos:
+
+```bash
+curl -v localhost:8000/health
+```
+
+- **Método** (`GET`, `POST`…): o *tipo* de ação. `curl -v` mostra na linha `> GET /health`.
+- **Status code**: a resposta-resumo. `200` ok, `404` não existe, `500` o servidor quebrou, `503` "estou aqui mas minha dependência não".
+- **Headers**: etiquetas da conversa (`content-type`, `host`…). As linhas com `>` são o que você envia, com `<` o que recebe.
+- **Corpo**: o conteúdo — aqui, o JSON.
+
+Regra mental: *todo problema em cloud vira uma dessas 4 caixinhas*. "Não conecta" ≠ "retornou 500" — são falhas em lugares diferentes.
+
+### Portas
+
+Uma porta é um "apartamento" do endereço IP: `localhost:8000` = máquina `localhost`, apartamento 8000. Duas regras:
+
+- **Uma porta por IP só aceita um processo.** Se o uvicorn já ocupa `8000`, um container com `-p 8000:...` falha com `port is already allocated`. É por isso que às vezes usamos `8001`, `8080`…
+- **`127.0.0.1` vs `0.0.0.0`**: publicar em `127.0.0.1:8080` = só a sua máquina alcança. `0.0.0.0:8080` (ou só `8080`) = qualquer um na sua rede alcança — inclusive o Wi-Fi do café. Em cloud, "security group aberto para o mundo" é exatamente isso.
+
+Teste: `lsof -i :8000` mostra quem está ouvindo a porta agora.
+
+### DNS
+
+Ninguém decora IP; a gente usa **nome**. O DNS é a agenda telefônica que traduz `google.com` → `142.250.x.x`.
+
+O Docker tem um DNS interno: dentro da rede do compose, o nome `db` vira o IP do container do Postgres automaticamente. É por isso que o `DATABASE_URL` usa `@db:5432` e não um IP — containers morrem e voltam com IP novo, mas o nome continua o mesmo.
+
+Teste depois que a stack subir: `docker compose exec app python -c "import socket;print(socket.gethostbyname('db'))"` — o DNS do Docker respondendo.
+
+### Variáveis de ambiente
+
+Configuração que mora *fora* do código. A mesma imagem roda em memória ou com Postgres dependendo de uma variável:
+
+```bash
+# sem DATABASE_URL → storage memory
+docker run --rm -e APP_VERSION=teste cloud-lab:local
+```
+
+O lab usa isso para tudo: `APP_VERSION`, `DATABASE_URL`, `LOG_LEVEL`, senhas no `.env`. Regra de ouro que o lab inteiro pratica: **segredo e configuração nunca entram no código nem na imagem**.
+
+### Um mapa dos atores que você vai ver o tempo todo
+
+| Você ouve | É | Analogia |
+|---|---|---|
+| imagem | a receita empacotada da app (binário + libs), imutável | o bolo assado e embalado |
+| container | um processo rodando a partir de uma imagem | a fatia servida do bolo |
+| volume | disco persistente plugado num container | o HD externo que sobrevive ao reboot |
+| rede | o "Wi-Fi privado" entre containers | condomínio: quem está dentro se fala pelo nome |
+| porta publicada | a porta do container aberta para a sua máquina | a portaria que repassa visita |
+| healthcheck | teste periódico "está bem?" dentro do container | o oxímetro do serviço |
+
+A diferença imagem↔container é a mais importante do curso: **você muda código → rebuild da imagem → container novo**. O container antigo nunca "atualiza" — é substituído.
 
 ## Primeiro contato com a API
 
