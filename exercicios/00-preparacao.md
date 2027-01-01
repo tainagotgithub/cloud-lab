@@ -69,6 +69,23 @@ Abra também:
 - `http://localhost:8000/docs` — a documentação que o FastAPI gera sozinho a partir do código
 - `http://localhost:8000/ui` — o painel visual do lab: crie notas, clique nos botões de `/slow` e `/error` e veja a latência e os erros em tempo real. É o mesmo conjunto de rotas, só que dá para *ver*
 
+## Conceito: CRUD
+
+Quase toda aplicação com dados faz as mesmas 4 operações — criar, ler, atualizar e apagar. O nome disso é **CRUD** (**C**reate, **R**ead, **U**pdate, **D**elete), e a graça é que cada uma tem um método HTTP "natural":
+
+| Operação | Método HTTP | No lab |
+|---|---|---|
+| **C**reate | `POST /notes` | ✅ implementado |
+| **R**ead | `GET /notes` | ✅ implementado |
+| **U**pdate | `PUT /notes/{id}` ou `PATCH` | ❌ falta |
+| **D**elete | `DELETE /notes/{id}` | ❌ falta |
+
+O `/notes` do lab é um "meio CRUD" — só C e R, de propósito, para o código caber em uma página.
+
+**Desafio opcional:** complete o CRUD você mesma. Em `src/main.py`, adicione `PUT /notes/{id}` (atualiza o texto) e `DELETE /notes/{id}` (apaga), olhando como `create_note` e `list_notes` são feitos. No `MemoryStorage` são umas 6 linhas cada. Depois escreva um teste novo para cada rota — é o jeito "de verdade" de confirmar que funciona: código novo, teste novo.
+
+Pergunta para mastigar: por que `POST` cria e `PUT` atualiza, e não o contrário? (Dica: `PUT` é *idempotente* — mandar duas vezes dá o mesmo resultado; `POST` manda duas vezes, cria duas notas. Teste no terminal!)
+
 ## Como os testes funcionam
 
 ```bash

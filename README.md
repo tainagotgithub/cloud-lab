@@ -89,7 +89,7 @@ cloud-lab/
 | `GET /ui` | painel visual: notas, botões de erro/lentidão, saúde e latência ao vivo |
 | `GET /health` | 200 se ok, 503 se o banco estiver fora |
 | `GET /metrics` | métricas Prometheus (não exposto pelo nginx nem pelo ALB) |
-| `GET/POST /notes` | cria e lista notas. Onde elas ficam? A app decide pelo `DATABASE_URL`: com a variável → Postgres (compose local); sem ela → memória (nuvem, para não pagar banco gerenciado) |
+| `GET/POST /notes` | cria e lista notas — o C e o R do CRUD (conceito na [fase 0](exercicios/00-preparacao.md)). Onde elas ficam? A app decide pelo `DATABASE_URL`: com a variável → Postgres (compose local); sem ela → memória (nuvem, para não pagar banco gerenciado) |
 | `GET /slow?seconds=N` | simula latência |
 | `GET /error?rate=0.3` | simula erro 500 em 30% das chamadas |
 

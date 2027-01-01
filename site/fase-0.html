@@ -251,6 +251,42 @@ curl localhost:8000/metrics | head -30
 <li><code>http://localhost:8000/docs</code> — a documentação que o FastAPI gera sozinho a partir do código</li>
 <li><code>http://localhost:8000/ui</code> — o painel visual do lab: crie notas, clique nos botões de <code>/slow</code> e <code>/error</code> e veja a latência e os erros em tempo real. É o mesmo conjunto de rotas, só que dá para <em>ver</em></li>
 </ul>
+<h2>Conceito: CRUD</h2>
+<p>Quase toda aplicação com dados faz as mesmas 4 operações — criar, ler, atualizar e apagar. O nome disso é <strong>CRUD</strong> (<strong>C</strong>reate, <strong>R</strong>ead, <strong>U</strong>pdate, <strong>D</strong>elete), e a graça é que cada uma tem um método HTTP "natural":</p>
+<table>
+<thead>
+<tr>
+<th>Operação</th>
+<th>Método HTTP</th>
+<th>No lab</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>C</strong>reate</td>
+<td><code>POST /notes</code></td>
+<td> implementado</td>
+</tr>
+<tr>
+<td><strong>R</strong>ead</td>
+<td><code>GET /notes</code></td>
+<td> implementado</td>
+</tr>
+<tr>
+<td><strong>U</strong>pdate</td>
+<td><code>PUT /notes/{id}</code> ou <code>PATCH</code></td>
+<td> falta</td>
+</tr>
+<tr>
+<td><strong>D</strong>elete</td>
+<td><code>DELETE /notes/{id}</code></td>
+<td> falta</td>
+</tr>
+</tbody>
+</table>
+<p>O <code>/notes</code> do lab é um "meio CRUD" — só C e R, de propósito, para o código caber em uma página.</p>
+<p><strong>Desafio opcional:</strong> complete o CRUD você mesma. Em <code>src/main.py</code>, adicione <code>PUT /notes/{id}</code> (atualiza o texto) e <code>DELETE /notes/{id}</code> (apaga), olhando como <code>create_note</code> e <code>list_notes</code> são feitos. No <code>MemoryStorage</code> são umas 6 linhas cada. Depois escreva um teste novo para cada rota — é o jeito "de verdade" de confirmar que funciona: código novo, teste novo.</p>
+<p>Pergunta para mastigar: por que <code>POST</code> cria e <code>PUT</code> atualiza, e não o contrário? (Dica: <code>PUT</code> é <em>idempotente</em> — mandar duas vezes dá o mesmo resultado; <code>POST</code> manda duas vezes, cria duas notas. Teste no terminal!)</p>
 <h2>Como os testes funcionam</h2>
 <pre><code class="language-bash">docker build --target test -t cloud-lab:test app
 docker run --rm cloud-lab:test
