@@ -70,8 +70,16 @@ docker compose restart app
 curl localhost:8080/notes   # e agora, persistiu? por quê?
 ```
 
+**Repare: como a app acha o banco?** Abra o `compose.yml` e procure a linha `DATABASE_URL` da app — ela aponta para `@db:5432`, sem nenhum IP. `db` é o **nome do serviço** do Postgres no arquivo, e o DNS interno do Docker resolve esse nome para o IP do container automaticamente (releia "DNS" na fase 0). Veja ao vivo:
+
+```bash
+docker compose exec app python -c "import socket;print(socket.gethostbyname('db'))"
+```
+
+Por que usar nome e não IP? Porque o IP do container muda a cada restart — o nome `db` é estável. É a mesma razão pela qual você usa o nome dos sites em vez de decorar IPs.
+
 **Perguntas:**
-- Abra o `compose.yml`. A app está nas redes `backend` e `monitoring`, mas o banco só no `backend`. O que isso impede? (dica: o Prometheus tentaria acessar o banco e nem consegue resolver o nome)
+- A app está nas redes `backend` e `monitoring`, mas o banco só no `backend`. O que isso impede? (dica: o Prometheus tentaria acessar o banco e nem consegue resolver o nome)
 - Por que as portas são publicadas como `127.0.0.1:8080` e não só `8080`? (releia "Portas" na fase 0)
 - O que o `depends_on: condition: service_healthy` garante? (dica: a app só sobe depois que o healthcheck do banco passa. Remova o `condition`, derrube tudo com `docker compose down` e suba de novo algumas vezes — alguma vez a app sobe antes do banco?)
 - `docker compose down` vs `docker compose down -v`: o que cada um apaga? (dica: um preserva o volume `db-data`; o outro apaga junto)

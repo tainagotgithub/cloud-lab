@@ -188,8 +188,12 @@ curl -X POST localhost:8080/notes -H 'content-type: application/json' -d '{&quot
 docker compose restart app
 curl localhost:8080/notes   # e agora, persistiu? por quê?
 </code></pre>
+<p><strong>Repare: como a app acha o banco?</strong> Abra o <code>compose.yml</code> e procure a linha <code>DATABASE_URL</code> da app — ela aponta para <code>@db:5432</code>, sem nenhum IP. <code>db</code> é o <strong>nome do serviço</strong> do Postgres no arquivo, e o DNS interno do Docker resolve esse nome para o IP do container automaticamente (releia "DNS" na fase 0). Veja ao vivo:</p>
+<pre><code class="language-bash">docker compose exec app python -c &quot;import socket;print(socket.gethostbyname('db'))&quot;
+</code></pre>
+<p>Por que usar nome e não IP? Porque o IP do container muda a cada restart — o nome <code>db</code> é estável. É a mesma razão pela qual você usa o nome dos sites em vez de decorar IPs.</p>
 <p><strong>Perguntas:</strong>
-- Abra o <code>compose.yml</code>. A app está nas redes <code>backend</code> e <code>monitoring</code>, mas o banco só no <code>backend</code>. O que isso impede? (dica: o Prometheus tentaria acessar o banco e nem consegue resolver o nome)
+- A app está nas redes <code>backend</code> e <code>monitoring</code>, mas o banco só no <code>backend</code>. O que isso impede? (dica: o Prometheus tentaria acessar o banco e nem consegue resolver o nome)
 - Por que as portas são publicadas como <code>127.0.0.1:8080</code> e não só <code>8080</code>? (releia "Portas" na fase 0)
 - O que o <code>depends_on: condition: service_healthy</code> garante? (dica: a app só sobe depois que o healthcheck do banco passa. Remova o <code>condition</code>, derrube tudo com <code>docker compose down</code> e suba de novo algumas vezes — alguma vez a app sobe antes do banco?)
 - <code>docker compose down</code> vs <code>docker compose down -v</code>: o que cada um apaga? (dica: um preserva o volume <code>db-data</code>; o outro apaga junto)</p>
