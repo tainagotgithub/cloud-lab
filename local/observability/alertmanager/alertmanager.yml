@@ -1,0 +1,12 @@
+# Por padrão os alertas só aparecem na UI do Alertmanager (localhost:9093).
+# Exercício extra (Fase 2): criar um webhook do Discord/Slack/Telegram e
+# adicionar como receiver — a URL do webhook vai em arquivo fora do git.
+route:
+  receiver: default
+  group_by: [alertname]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 1h
+
+receivers:
+  - name: default

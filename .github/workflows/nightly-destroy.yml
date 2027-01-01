@@ -1,0 +1,66 @@
+# Rede de segurança: todo dia à meia-noite (horário de Brasília) derruba a
+# stack da app nas duas nuvens — caso alguém tenha esquecido ligado.
+# O bootstrap (state, registry, OIDC, orçamento) NÃO é destruído.
+#
+# Para ativar cada nuvem, crie as variables AWS_ENABLED=true / AZURE_ENABLED=true.
+name: nightly-destroy
+
+on:
+  schedule:
+    - cron: "0 3 * * *" # 03:00 UTC = 00:00 BRT
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  aws:
+    if: vars.AWS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: aws-terraform
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: infra/aws/app
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_VAR_allowed_cidrs: ${{ secrets.ALLOWED_CIDRS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+      - run: terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+      - run: terraform destroy -auto-approve -var "image=destroy-only"
+
+  azure:
+    if: vars.AZURE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: azure-terraform
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: infra/azure/app
+    env:
+      TF_IN_AUTOMATION: "true"
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_subscription_id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TF_VAR_acr_login_server: ${{ vars.ACR_LOGIN_SERVER }}
+      TF_VAR_allowed_cidrs: ${{ secrets.ALLOWED_CIDRS }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+      - run: terraform init -backend-config="storage_account_name=${{ vars.TF_STATE_STORAGE_ACCOUNT }}"
+      - run: terraform destroy -auto-approve -var "image=destroy-only"

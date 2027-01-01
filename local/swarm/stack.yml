@@ -1,0 +1,30 @@
+# Docker Swarm — Fase 3 (sessão curta)
+#   docker swarm init
+#   docker build -t cloud-lab:local ../../app
+#   docker stack deploy -c stack.yml lab
+#   docker service ls / docker service ps lab_app
+#
+# Sem banco aqui de propósito (app usa armazenamento em memória):
+# o foco é réplicas, rolling update e o routing mesh.
+services:
+  app:
+    image: cloud-lab:local
+    environment:
+      APP_VERSION: swarm-v1
+    ports:
+      - "8081:8000"
+    deploy:
+      replicas: 3
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+      restart_policy:
+        condition: on-failure
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M

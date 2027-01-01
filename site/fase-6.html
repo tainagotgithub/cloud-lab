@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fase 6 — AWS — cloud-lab</title>
+<style>
+:root {
+  --bg: #0f1420; --panel: #161d2e; --panel2: #1b2438; --text: #e6ebf5;
+  --muted: #93a0b8; --accent: #6ee7b7; --accent2: #7dd3fc; --code: #0b0f1a;
+  --border: #2a3550; --warn: #fbbf24;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; display: flex; min-height: 100vh; background: var(--bg);
+  color: var(--text); font: 16px/1.65 -apple-system, "SF Pro", sans-serif;
+}
+nav {
+  width: 250px; flex-shrink: 0; padding: 1.2rem 1rem; background: var(--panel);
+  border-right: 1px solid var(--border); position: sticky; top: 0;
+  height: 100vh; overflow-y: auto;
+}
+nav h1 { font-size: 1.05rem; margin: 0 0 .4rem; }
+nav .sub { color: var(--muted); font-size: .75rem; margin-bottom: 1rem; }
+nav a {
+  display: flex; align-items: center; gap: .5rem; padding: .45rem .6rem;
+  margin: .15rem 0; border-radius: .5rem; color: var(--muted);
+  text-decoration: none; font-size: .88rem;
+}
+nav a:hover { background: var(--panel2); color: var(--text); }
+nav a.active { background: var(--panel2); color: var(--accent); }
+nav a .done { margin-left: auto; font-size: .7rem; color: var(--accent); opacity: 0; }
+nav a .done.show { opacity: 1; }
+#progress { margin: 1rem 0 .5rem; font-size: .8rem; color: var(--muted); }
+#progress .bar { height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; margin-top: .3rem; }
+#progress .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+main { flex: 1; padding: 2.5rem 3rem 6rem; max-width: 900px; }
+h1 { font-size: 1.9rem; } h2 { margin-top: 2.2rem; border-bottom: 1px solid var(--border); padding-bottom: .35rem; }
+h3 { margin-top: 1.6rem; }
+a { color: var(--accent2); }
+code { background: var(--code); padding: .15em .4em; border-radius: 4px; font-size: .85em; font-family: "SF Mono", Menlo, monospace; }
+pre { position: relative; background: var(--code); border: 1px solid var(--border); border-radius: .6rem; padding: 1rem; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: .85rem; }
+pre .copy {
+  position: absolute; top: .4rem; right: .4rem; border: 1px solid var(--border);
+  background: var(--panel); color: var(--muted); font-size: .7rem; padding: .25rem .55rem;
+  border-radius: .4rem; cursor: pointer; opacity: 0; transition: opacity .2s;
+}
+pre:hover .copy { opacity: 1; }
+pre .copy:hover { color: var(--accent); border-color: var(--accent); }
+blockquote {
+  margin: 1rem 0; padding: .7rem 1rem; border-left: 3px solid var(--warn);
+  background: rgba(251,191,36,.07); border-radius: 0 .5rem .5rem 0; color: var(--text);
+}
+blockquote p { margin: .3rem 0; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .9rem; }
+th, td { border: 1px solid var(--border); padding: .45rem .7rem; text-align: left; }
+th { background: var(--panel2); }
+tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+details {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: .6rem; padding: .7rem 1rem; margin: .6rem 0;
+}
+summary { cursor: pointer; font-weight: 600; color: var(--accent2); }
+details[open] summary { margin-bottom: .6rem; }
+/* checklists interativas ("Pronto quando") */
+ul.checklist { list-style: none; padding: 0; }
+ul.checklist li {
+  display: flex; align-items: flex-start; gap: .6rem; padding: .5rem .7rem;
+  margin: .3rem 0; background: var(--panel); border: 1px solid var(--border);
+  border-radius: .5rem; cursor: pointer; transition: border-color .2s;
+}
+ul.checklist li:hover { border-color: var(--accent); }
+ul.checklist li input { margin-top: .35rem; accent-color: var(--accent); }
+ul.checklist li.checked { opacity: .55; }
+ul.checklist li.checked .lbl { text-decoration: line-through; }
+/* caixa de pergunta interativa */
+.question {
+  background: var(--panel); border: 1px solid var(--accent2);
+  border-left-width: 4px; border-radius: .6rem; padding: .8rem 1rem; margin: .8rem 0;
+}
+.question .q-tag { font-size: .7rem; font-weight: 700; letter-spacing: .08em; color: var(--accent2); }
+/* caixa de "concluir fase" */
+.phase-done { margin: 3rem 0 0; }
+.phase-done button {
+  background: none; border: 1px solid var(--border); color: var(--muted);
+  padding: .7rem 1.2rem; border-radius: .6rem; font-size: .95rem; cursor: pointer;
+}
+.phase-done button.done { border-color: var(--accent); color: var(--accent); }
+footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
+.navlink { color: var(--muted); text-decoration: none; font-size: .9rem; }
+.navlink:hover { color: var(--accent); }
+</style>
+</head>
+<body data-page="fase-6">
+<nav><h1>cloud-lab</h1><div class="sub">lab de cloud, do docker ao deploy</div>
+<div id="progress"><span>0/8 fases concluídas</span><div class="bar"><div id="progress-fill"></div></div></div>
+<a href="index.html" data-page="index">Início<span class="done">✓</span></a>
+<a href="fase-0.html" data-page="fase-0">Fase 0 — Preparação<span class="done">✓</span></a>
+<a href="fase-1.html" data-page="fase-1">Fase 1 — Containers<span class="done">✓</span></a>
+<a href="fase-2.html" data-page="fase-2">Fase 2 — Observabilidade<span class="done">✓</span></a>
+<a href="fase-3.html" data-page="fase-3">Fase 3 — Orquestração<span class="done">✓</span></a>
+<a href="fase-4.html" data-page="fase-4">Fase 4 — Quebra e conserta<span class="done">✓</span></a>
+<a href="fase-5.html" data-page="fase-5">Fase 5 — CI<span class="done">✓</span></a>
+<a href="fase-6.html" data-page="fase-6" class="active">Fase 6 — AWS<span class="done">✓</span></a>
+<a href="fase-7.html" data-page="fase-7">Fase 7 — Azure<span class="done">✓</span></a></nav>
+<main>
+<h1>Fase 6 — AWS: ECS Fargate com Terraform</h1>
+<p><strong>Objetivo:</strong> o mesmo container rodando atrás de um load balancer na AWS, com a infraestrutura 100% em código e o deploy pela CI.</p>
+<h2> Antes de tudo: custo</h2>
+<ul>
+<li>Conta nova da AWS = plano Free com créditos por até 6 meses. <strong>Não entre em nenhuma AWS Organization</strong>: isso converte a conta para paga e os créditos somem.</li>
+<li>O que custa neste lab: ALB (por hora), Fargate (por hora por task), IPv4 público (por hora por IP), CloudWatch Logs. Com créditos, uma tarde de lab sai por centavos. Esquecer ligado por um mês já não.</li>
+<li><strong>Regra de ouro:</strong> terminou a sessão, <code>destroy</code>. O workflow <code>nightly-destroy</code> é só a rede de segurança.</li>
+</ul>
+<h2>6.1 Conta e acesso (console, ~40 min)</h2>
+<ol>
+<li>Criar a conta e ativar <strong>MFA no usuário root</strong>. Depois disso o root não é mais usado.</li>
+<li>Ativar o <strong>IAM Identity Center</strong> e criar um usuário para você com permission set <code>AdministratorAccess</code> (é a sua conta, só para o lab).</li>
+<li><code>aws configure sso</code>, depois <code>aws sso login</code> e <code>aws sts get-caller-identity</code>.</li>
+</ol>
+<p><strong>Pergunta:</strong> por que não criar um IAM user com access key? (veja as dicas da própria AWS sobre chaves vazadas)</p>
+<h2>6.2 Bootstrap (uma vez só)</h2>
+<pre><code class="language-bash">cd infra/aws/bootstrap
+terraform init
+terraform plan -var github_repo=USUARIO/cloud-lab -var alert_email=ELA@exemplo.com
+terraform apply -var github_repo=USUARIO/cloud-lab -var alert_email=ELA@exemplo.com
+terraform output
+</code></pre>
+<p>Leia o <code>main.tf</code>, <strong>especialmente a trust policy da role</strong>:
+- O que impede <strong>outro</strong> repositório do GitHub de assumir essa role?
+- Por que a CI só pode criar roles com prefixo <code>cloud-lab-ecs-*</code>?</p>
+<p>Confirme o e-mail de inscrição do AWS Budgets que vai chegar.</p>
+<h2>6.3 Configurar o GitHub</h2>
+<p><em>Settings → Secrets and variables → Actions</em>:</p>
+<table>
+<thead>
+<tr>
+<th>Tipo</th>
+<th>Nome</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Variable</td>
+<td><code>AWS_ROLE_ARN</code></td>
+<td>output <code>github_role_arn</code></td>
+</tr>
+<tr>
+<td>Variable</td>
+<td><code>TF_STATE_BUCKET</code></td>
+<td>output <code>state_bucket</code></td>
+</tr>
+<tr>
+<td>Variable</td>
+<td><code>ECR_REPOSITORY_URL</code></td>
+<td>output <code>ecr_repository_url</code></td>
+</tr>
+<tr>
+<td>Variable</td>
+<td><code>AWS_ENABLED</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td>Secret</td>
+<td><code>ALLOWED_CIDRS</code></td>
+<td><code>["SEU.IP.PUBLICO/32"]</code> (<code>curl ifconfig.me</code>)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>IP residencial muda de vez em quando. Se a API parar de responder com timeout, atualize o secret e rode <code>apply</code> de novo. Vira um ótimo cenário de troubleshooting.</p>
+</blockquote>
+<h2>6.4 Primeiro deploy pela máquina (para entender)</h2>
+<pre><code class="language-bash">cd infra/aws/app
+cp terraform.tfvars.example terraform.tfvars   # preencha allowed_cidrs
+# build e push manual da imagem:
+aws ecr get-login-password | docker login --username AWS --password-stdin &lt;ECR_URL&gt;
+docker build -t &lt;ECR_URL&gt;:local-1 ../../../app &amp;&amp; docker push &lt;ECR_URL&gt;:local-1
+# ajuste image no tfvars
+terraform init -backend-config=&quot;bucket=&lt;STATE_BUCKET&gt;&quot;
+terraform plan    # LEIA o plan inteiro: quantos recursos? quais?
+terraform apply
+curl $(terraform output -raw url)/health
+</code></pre>
+<p>Depois explore no console: ECS → cluster → service → tasks → logs; EC2 → Target Groups → targets <em>healthy</em>; CloudWatch Logs <code>/ecs/cloud-lab</code>.</p>
+<p>Finalize com <code>terraform destroy</code>.</p>
+<h2>6.5 Deploy pela CI (o jeito "de verdade")</h2>
+<p><em>Actions → aws → Run workflow → apply</em>. Depois abra um PR mudando <code>desired_count</code> e veja o <code>plan</code> rodar sozinho.</p>
+<h2>6.6 Exercícios</h2>
+<ol>
+<li><strong>Desenhar</strong> a arquitetura (VPC, subnets, IGW, ALB, SGs, tasks) antes de olhar qualquer diagrama pronto.</li>
+<li><strong>Rastrear um pacote:</strong> do seu <code>curl</code> até o container. Quais security groups ele atravessa? Por que a task aceita tráfego só do SG do ALB?</li>
+<li><strong>Circuit breaker:</strong> mude o health check do target group para <code>/nao-existe</code>, faça deploy e veja o ECS fazer rollback sozinho.</li>
+<li><strong>Logs:</strong> gere erros com <code>/error</code> e encontre no CloudWatch Logs Insights:
+   <code>fields @timestamp, @message | filter @message like /ERROR/ | sort @timestamp desc</code></li>
+<li><strong>Observabilidade:</strong> ligue <code>container_insights = true</code>, compare com o dashboard do Grafana local e discuta o que tem e o que falta.</li>
+<li><strong>Produção de verdade:</strong> redesenhe com subnets privadas + NAT Gateway (ou VPC endpoints) + HTTPS via ACM. Use o <a href="https://calculator.aws/">AWS Pricing Calculator</a> para estimar o custo mensal de cada versão.</li>
+<li><strong>Bônus:</strong> trocar Fargate por ECS on EC2 (capacity provider + Auto Scaling Group). Quais as diferenças operacionais?</li>
+</ol>
+<h2> Pronto quando você conseguir</h2>
+<ul>
+<li>explicar o <code>terraform plan</code> linha a linha</li>
+<li>explicar por que a CI não tem access key</li>
+<li>derrubar e recriar o ambiente inteiro sem ajuda</li>
+</ul>
+<div class="phase-done" id="phase-done"></div>
+<footer-nav>
+  <span><a class="navlink" href="fase-5.html">← Fase 5 — CI</a></span><span><a class="navlink" href="fase-7.html">Fase 7 — Azure →</a></span>
+</footer-nav>
+</main>
+<script>
+const page = document.body.dataset.page;
+const store = {
+  get: (k, d) => JSON.parse(localStorage.getItem('cloudlab:' + k) ?? JSON.stringify(d)),
+  set: (k, v) => localStorage.setItem('cloudlab:' + k, JSON.stringify(v)),
+};
+
+// 1. botão de copiar em todos os blocos de código
+document.querySelectorAll('pre').forEach(pre => {
+  const b = document.createElement('button');
+  b.className = 'copy'; b.textContent = 'copiar';
+  b.onclick = async () => {
+    await navigator.clipboard.writeText(pre.innerText.replace(/copiar\s*$/, ''));
+    b.textContent = 'copiado ✓'; setTimeout(() => b.textContent = 'copiar', 1500);
+  };
+  pre.appendChild(b);
+});
+
+// 2. transforma listas depois de títulos "Pronto quando" em checklists persistentes
+const state = store.get('checks:' + page, {});
+document.querySelectorAll('h2, h3').forEach(h => {
+  if (!/Pronto quando|conseguir/i.test(h.textContent)) return;
+  let ul = h.nextElementSibling;
+  if (!ul || ul.tagName !== 'UL') return;
+  ul.classList.add('checklist');
+  ul.querySelectorAll('li').forEach((li, i) => {
+    const key = h.id + ':' + i;
+    const box = document.createElement('input');
+    box.type = 'checkbox'; box.checked = !!state[key];
+    const lbl = document.createElement('span');
+    lbl.className = 'lbl'; lbl.innerHTML = li.innerHTML;
+    li.innerHTML = ''; li.appendChild(box); li.appendChild(lbl);
+    if (box.checked) li.classList.add('checked');
+    li.onclick = e => {
+      if (e.target === box) return;
+      box.checked = !box.checked; box.dispatchEvent(new Event('change'));
+    };
+    box.onchange = () => {
+      state[key] = box.checked; store.set('checks:' + page, state);
+      li.classList.toggle('checked', box.checked);
+    };
+  });
+});
+
+// 3. bloco "concluir fase" + progresso na sidebar
+const donePages = store.get('done', {});
+const markDone = document.getElementById('phase-done');
+if (markDone) {
+  const render = () => markDone.innerHTML =
+    `<button class="${donePages[page] ? 'done' : ''}">${donePages[page] ? '✓ Fase concluída' : 'Marcar fase como concluída'}</button>`;
+  render();
+  markDone.onclick = () => { donePages[page] = !donePages[page]; store.set('done', donePages); render(); paintNav(); };
+}
+function paintNav() {
+  let done = 0, total = 0;
+  document.querySelectorAll('nav a[data-page]').forEach(a => {
+    if (!/^fase-/.test(a.dataset.page)) return;
+    total++;
+    const dot = a.querySelector('.done');
+    if (donePages[a.dataset.page]) { done++; dot.classList.add('show'); }
+    else dot.classList.remove('show');
+  });
+  const pct = total ? Math.round(100 * done / total) : 0;
+  const bar = document.getElementById('progress-fill');
+  if (bar) { bar.style.width = pct + '%'; bar.parentElement.previousSibling.textContent = done + '/' + total + ' fases concluídas'; }
+}
+paintNav();
+</script>
+</body>
+</html>

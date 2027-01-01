@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Início — cloud-lab</title>
+<style>
+:root {
+  --bg: #0f1420; --panel: #161d2e; --panel2: #1b2438; --text: #e6ebf5;
+  --muted: #93a0b8; --accent: #6ee7b7; --accent2: #7dd3fc; --code: #0b0f1a;
+  --border: #2a3550; --warn: #fbbf24;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; display: flex; min-height: 100vh; background: var(--bg);
+  color: var(--text); font: 16px/1.65 -apple-system, "SF Pro", sans-serif;
+}
+nav {
+  width: 250px; flex-shrink: 0; padding: 1.2rem 1rem; background: var(--panel);
+  border-right: 1px solid var(--border); position: sticky; top: 0;
+  height: 100vh; overflow-y: auto;
+}
+nav h1 { font-size: 1.05rem; margin: 0 0 .4rem; }
+nav .sub { color: var(--muted); font-size: .75rem; margin-bottom: 1rem; }
+nav a {
+  display: flex; align-items: center; gap: .5rem; padding: .45rem .6rem;
+  margin: .15rem 0; border-radius: .5rem; color: var(--muted);
+  text-decoration: none; font-size: .88rem;
+}
+nav a:hover { background: var(--panel2); color: var(--text); }
+nav a.active { background: var(--panel2); color: var(--accent); }
+nav a .done { margin-left: auto; font-size: .7rem; color: var(--accent); opacity: 0; }
+nav a .done.show { opacity: 1; }
+#progress { margin: 1rem 0 .5rem; font-size: .8rem; color: var(--muted); }
+#progress .bar { height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; margin-top: .3rem; }
+#progress .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+main { flex: 1; padding: 2.5rem 3rem 6rem; max-width: 900px; }
+h1 { font-size: 1.9rem; } h2 { margin-top: 2.2rem; border-bottom: 1px solid var(--border); padding-bottom: .35rem; }
+h3 { margin-top: 1.6rem; }
+a { color: var(--accent2); }
+code { background: var(--code); padding: .15em .4em; border-radius: 4px; font-size: .85em; font-family: "SF Mono", Menlo, monospace; }
+pre { position: relative; background: var(--code); border: 1px solid var(--border); border-radius: .6rem; padding: 1rem; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: .85rem; }
+pre .copy {
+  position: absolute; top: .4rem; right: .4rem; border: 1px solid var(--border);
+  background: var(--panel); color: var(--muted); font-size: .7rem; padding: .25rem .55rem;
+  border-radius: .4rem; cursor: pointer; opacity: 0; transition: opacity .2s;
+}
+pre:hover .copy { opacity: 1; }
+pre .copy:hover { color: var(--accent); border-color: var(--accent); }
+blockquote {
+  margin: 1rem 0; padding: .7rem 1rem; border-left: 3px solid var(--warn);
+  background: rgba(251,191,36,.07); border-radius: 0 .5rem .5rem 0; color: var(--text);
+}
+blockquote p { margin: .3rem 0; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .9rem; }
+th, td { border: 1px solid var(--border); padding: .45rem .7rem; text-align: left; }
+th { background: var(--panel2); }
+tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+details {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: .6rem; padding: .7rem 1rem; margin: .6rem 0;
+}
+summary { cursor: pointer; font-weight: 600; color: var(--accent2); }
+details[open] summary { margin-bottom: .6rem; }
+/* checklists interativas ("Pronto quando") */
+ul.checklist { list-style: none; padding: 0; }
+ul.checklist li {
+  display: flex; align-items: flex-start; gap: .6rem; padding: .5rem .7rem;
+  margin: .3rem 0; background: var(--panel); border: 1px solid var(--border);
+  border-radius: .5rem; cursor: pointer; transition: border-color .2s;
+}
+ul.checklist li:hover { border-color: var(--accent); }
+ul.checklist li input { margin-top: .35rem; accent-color: var(--accent); }
+ul.checklist li.checked { opacity: .55; }
+ul.checklist li.checked .lbl { text-decoration: line-through; }
+/* caixa de pergunta interativa */
+.question {
+  background: var(--panel); border: 1px solid var(--accent2);
+  border-left-width: 4px; border-radius: .6rem; padding: .8rem 1rem; margin: .8rem 0;
+}
+.question .q-tag { font-size: .7rem; font-weight: 700; letter-spacing: .08em; color: var(--accent2); }
+/* caixa de "concluir fase" */
+.phase-done { margin: 3rem 0 0; }
+.phase-done button {
+  background: none; border: 1px solid var(--border); color: var(--muted);
+  padding: .7rem 1.2rem; border-radius: .6rem; font-size: .95rem; cursor: pointer;
+}
+.phase-done button.done { border-color: var(--accent); color: var(--accent); }
+footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
+.navlink { color: var(--muted); text-decoration: none; font-size: .9rem; }
+.navlink:hover { color: var(--accent); }
+</style>
+</head>
+<body data-page="index">
+<nav><h1>cloud-lab</h1><div class="sub">lab de cloud, do docker ao deploy</div>
+<div id="progress"><span>0/8 fases concluídas</span><div class="bar"><div id="progress-fill"></div></div></div>
+<a href="index.html" data-page="index" class="active">Início<span class="done">✓</span></a>
+<a href="fase-0.html" data-page="fase-0">Fase 0 — Preparação<span class="done">✓</span></a>
+<a href="fase-1.html" data-page="fase-1">Fase 1 — Containers<span class="done">✓</span></a>
+<a href="fase-2.html" data-page="fase-2">Fase 2 — Observabilidade<span class="done">✓</span></a>
+<a href="fase-3.html" data-page="fase-3">Fase 3 — Orquestração<span class="done">✓</span></a>
+<a href="fase-4.html" data-page="fase-4">Fase 4 — Quebra e conserta<span class="done">✓</span></a>
+<a href="fase-5.html" data-page="fase-5">Fase 5 — CI<span class="done">✓</span></a>
+<a href="fase-6.html" data-page="fase-6">Fase 6 — AWS<span class="done">✓</span></a>
+<a href="fase-7.html" data-page="fase-7">Fase 7 — Azure<span class="done">✓</span></a></nav>
+<main>
+<h1>cloud-lab </h1>
+<p>A regra principal: <strong>é uma aplicação só, do começo ao fim</strong>. Cada fase adiciona uma camada em volta da mesma API, então a energia vai para a camada nova e não para entender um projeto novo.</p>
+<h2>Roteiro</h2>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Tema</th>
+<th>Onde</th>
+<th>Custo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="exercicios/00-preparacao.md">0</a></td>
+<td>Ferramentas, HTTP, portas, a API sem Docker</td>
+<td>local</td>
+<td>grátis</td>
+</tr>
+<tr>
+<td><a href="exercicios/01-containers.md">1</a></td>
+<td>Dockerfile, camadas, compose, escala</td>
+<td>local</td>
+<td>grátis</td>
+</tr>
+<tr>
+<td><a href="exercicios/02-observabilidade.md">2</a></td>
+<td>Prometheus, PromQL, Grafana, alertas</td>
+<td>local</td>
+<td>grátis</td>
+</tr>
+<tr>
+<td><a href="exercicios/03-orquestracao.md">3</a></td>
+<td>Swarm (rápido) e Kubernetes com kind</td>
+<td>local</td>
+<td>grátis</td>
+</tr>
+<tr>
+<td><a href="exercicios/04-quebra-e-conserta.md">4</a></td>
+<td>Investigação de incidentes</td>
+<td>local</td>
+<td>grátis</td>
+</tr>
+<tr>
+<td><a href="exercicios/05-ci.md">5</a></td>
+<td>GitHub Actions: testes, build, scan</td>
+<td>GitHub</td>
+<td>grátis</td>
+</tr>
+<tr>
+<td><a href="exercicios/06-aws.md">6</a></td>
+<td>Terraform + ECS Fargate + ALB + OIDC</td>
+<td>AWS</td>
+<td>créditos</td>
+</tr>
+<tr>
+<td><a href="exercicios/07-azure.md">7</a></td>
+<td>Terraform + Container Apps + OIDC</td>
+<td>Azure</td>
+<td>créditos</td>
+</tr>
+</tbody>
+</table>
+<p>Sugestão de ritmo: 1 a 2 sessões por fase. As fases 0 a 5 podem levar semanas sem gastar nada. <strong>Só crie as contas de nuvem quando chegar nas fases 6 e 7</strong>, porque os créditos têm prazo.</p>
+<h2>Estrutura</h2>
+<pre><code>cloud-lab/
+├── app/                        # API FastAPI + Dockerfile (multi-stage) + testes
+├── local/
+│   ├── compose.yml             # app + postgres + nginx + prometheus + grafana + alertmanager + cadvisor
+│   ├── observability/          # configs, alertas e dashboard RED provisionado
+│   ├── swarm/stack.yml
+│   └── k8s/                    # kind + manifests
+├── infra/
+│   ├── aws/bootstrap/          # state S3, ECR, OIDC do GitHub, role, budget (1x, da máquina)
+│   ├── aws/app/                # VPC, ALB, ECS Fargate (pela CI)
+│   ├── azure/bootstrap/        # state, ACR, identidade, app registration OIDC, budget (1x)
+│   └── azure/app/              # Log Analytics, Container Apps (pela CI)
+├── .github/workflows/
+│   ├── ci.yml                  # lint, testes, build, Trivy, terraform validate
+│   ├── aws.yml                 # plan no PR; apply/destroy manual
+│   ├── azure.yml               # idem
+│   └── nightly-destroy.yml     # derruba tudo à meia-noite (rede de segurança)
+└── exercicios/                 # um roteiro por fase
+</code></pre>
+<h2>A API</h2>
+<table>
+<thead>
+<tr>
+<th>Rota</th>
+<th>O que faz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /</code></td>
+<td>versão, hostname (para ver o balanceamento), tipo de storage</td>
+</tr>
+<tr>
+<td><code>GET /health</code></td>
+<td>200 se ok, 503 se o banco estiver fora</td>
+</tr>
+<tr>
+<td><code>GET /metrics</code></td>
+<td>métricas Prometheus (não exposto pelo nginx nem pelo ALB)</td>
+</tr>
+<tr>
+<td><code>GET/POST /notes</code></td>
+<td>CRUD mínimo: Postgres no local, memória na nuvem</td>
+</tr>
+<tr>
+<td><code>GET /slow?seconds=N</code></td>
+<td>simula latência</td>
+</tr>
+<tr>
+<td><code>GET /error?rate=0.3</code></td>
+<td>simula erro 500 em 30% das chamadas</td>
+</tr>
+</tbody>
+</table>
+<h2>Princípios de segurança do lab (que valem para a vida)</h2>
+<ul>
+<li><strong>Nenhuma credencial de longa duração.</strong> A CI autentica na AWS e na Azure via OIDC. Não existe access key nem client secret em lugar nenhum.</li>
+<li><strong>Menor privilégio.</strong> A role da CI na AWS só mexe nos serviços do lab, na região do lab, e só cria roles com prefixo <code>cloud-lab-ecs-*</code>. Na Azure, <code>Contributor</code> só no resource group da app.</li>
+<li><strong>Nada aberto para a internet inteira.</strong> ALB e Container Apps aceitam só os IPs em <code>ALLOWED_CIDRS</code>, e o Terraform recusa <code>0.0.0.0/0</code>.</li>
+<li><strong>Segredos fora do git.</strong> <code>.env</code>, <code>*.tfvars</code> e state estão no <code>.gitignore</code>.</li>
+<li><strong>Alerta de orçamento</strong> nas duas nuvens, criado no bootstrap.</li>
+</ul>
+
+<footer-nav>
+  <span></span><span><a class="navlink" href="fase-0.html">Fase 0 — Preparação →</a></span>
+</footer-nav>
+</main>
+<script>
+const page = document.body.dataset.page;
+const store = {
+  get: (k, d) => JSON.parse(localStorage.getItem('cloudlab:' + k) ?? JSON.stringify(d)),
+  set: (k, v) => localStorage.setItem('cloudlab:' + k, JSON.stringify(v)),
+};
+
+// 1. botão de copiar em todos os blocos de código
+document.querySelectorAll('pre').forEach(pre => {
+  const b = document.createElement('button');
+  b.className = 'copy'; b.textContent = 'copiar';
+  b.onclick = async () => {
+    await navigator.clipboard.writeText(pre.innerText.replace(/copiar\s*$/, ''));
+    b.textContent = 'copiado ✓'; setTimeout(() => b.textContent = 'copiar', 1500);
+  };
+  pre.appendChild(b);
+});
+
+// 2. transforma listas depois de títulos "Pronto quando" em checklists persistentes
+const state = store.get('checks:' + page, {});
+document.querySelectorAll('h2, h3').forEach(h => {
+  if (!/Pronto quando|conseguir/i.test(h.textContent)) return;
+  let ul = h.nextElementSibling;
+  if (!ul || ul.tagName !== 'UL') return;
+  ul.classList.add('checklist');
+  ul.querySelectorAll('li').forEach((li, i) => {
+    const key = h.id + ':' + i;
+    const box = document.createElement('input');
+    box.type = 'checkbox'; box.checked = !!state[key];
+    const lbl = document.createElement('span');
+    lbl.className = 'lbl'; lbl.innerHTML = li.innerHTML;
+    li.innerHTML = ''; li.appendChild(box); li.appendChild(lbl);
+    if (box.checked) li.classList.add('checked');
+    li.onclick = e => {
+      if (e.target === box) return;
+      box.checked = !box.checked; box.dispatchEvent(new Event('change'));
+    };
+    box.onchange = () => {
+      state[key] = box.checked; store.set('checks:' + page, state);
+      li.classList.toggle('checked', box.checked);
+    };
+  });
+});
+
+// 3. bloco "concluir fase" + progresso na sidebar
+const donePages = store.get('done', {});
+const markDone = document.getElementById('phase-done');
+if (markDone) {
+  const render = () => markDone.innerHTML =
+    `<button class="${donePages[page] ? 'done' : ''}">${donePages[page] ? '✓ Fase concluída' : 'Marcar fase como concluída'}</button>`;
+  render();
+  markDone.onclick = () => { donePages[page] = !donePages[page]; store.set('done', donePages); render(); paintNav(); };
+}
+function paintNav() {
+  let done = 0, total = 0;
+  document.querySelectorAll('nav a[data-page]').forEach(a => {
+    if (!/^fase-/.test(a.dataset.page)) return;
+    total++;
+    const dot = a.querySelector('.done');
+    if (donePages[a.dataset.page]) { done++; dot.classList.add('show'); }
+    else dot.classList.remove('show');
+  });
+  const pct = total ? Math.round(100 * done / total) : 0;
+  const bar = document.getElementById('progress-fill');
+  if (bar) { bar.style.width = pct + '%'; bar.parentElement.previousSibling.textContent = done + '/' + total + ' fases concluídas'; }
+}
+paintNav();
+</script>
+</body>
+</html>

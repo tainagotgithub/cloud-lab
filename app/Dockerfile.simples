@@ -1,0 +1,9 @@
+# Versão "ingênua" do Dockerfile — usada no exercício da Fase 1
+# para comparar tamanho de imagem e boas práticas com o Dockerfile multi-stage.
+FROM python:3.12
+
+WORKDIR /app
+COPY . .
+RUN pip install -r requirements.txt
+
+CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000"]

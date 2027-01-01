@@ -1,0 +1,45 @@
+groups:
+  - name: cloud-lab
+    rules:
+      # Cobre o caso "todas as réplicas sumiram" (compose stop / deploy quebrado):
+      # com dns_sd, o target some do DNS e a série up deixa de existir,
+      # então up == 0 sozinho nunca dispara nesse cenário.
+      - alert: AppDown
+        expr: absent(up{job="cloud-lab-app"} == 1)
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Nenhuma réplica saudável da app"
+
+      # Cobre o caso "container existe mas a app não responde":
+      # aqui o target continua no DNS, a série up existe e vale 0.
+      - alert: AppReplicaDown
+        expr: up{job="cloud-lab-app"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Instância {{ $labels.instance }} da app não responde"
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{job="cloud-lab-app",status=~"5.."}[1m]))
+            /
+          sum(rate(http_requests_total{job="cloud-lab-app"}[1m])) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mais de 5% das requisições com erro 5xx"
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket{job="cloud-lab-app"}[5m]))
+          ) > 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "p95 de latência acima de 1s"

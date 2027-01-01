@@ -1,0 +1,19 @@
+# Segredos e configs locais
+.env
+*.tfvars
+!*.tfvars.example
+backend.hcl
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+GABARITO.md

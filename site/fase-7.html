@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fase 7 — Azure — cloud-lab</title>
+<style>
+:root {
+  --bg: #0f1420; --panel: #161d2e; --panel2: #1b2438; --text: #e6ebf5;
+  --muted: #93a0b8; --accent: #6ee7b7; --accent2: #7dd3fc; --code: #0b0f1a;
+  --border: #2a3550; --warn: #fbbf24;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; display: flex; min-height: 100vh; background: var(--bg);
+  color: var(--text); font: 16px/1.65 -apple-system, "SF Pro", sans-serif;
+}
+nav {
+  width: 250px; flex-shrink: 0; padding: 1.2rem 1rem; background: var(--panel);
+  border-right: 1px solid var(--border); position: sticky; top: 0;
+  height: 100vh; overflow-y: auto;
+}
+nav h1 { font-size: 1.05rem; margin: 0 0 .4rem; }
+nav .sub { color: var(--muted); font-size: .75rem; margin-bottom: 1rem; }
+nav a {
+  display: flex; align-items: center; gap: .5rem; padding: .45rem .6rem;
+  margin: .15rem 0; border-radius: .5rem; color: var(--muted);
+  text-decoration: none; font-size: .88rem;
+}
+nav a:hover { background: var(--panel2); color: var(--text); }
+nav a.active { background: var(--panel2); color: var(--accent); }
+nav a .done { margin-left: auto; font-size: .7rem; color: var(--accent); opacity: 0; }
+nav a .done.show { opacity: 1; }
+#progress { margin: 1rem 0 .5rem; font-size: .8rem; color: var(--muted); }
+#progress .bar { height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; margin-top: .3rem; }
+#progress .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .4s; }
+main { flex: 1; padding: 2.5rem 3rem 6rem; max-width: 900px; }
+h1 { font-size: 1.9rem; } h2 { margin-top: 2.2rem; border-bottom: 1px solid var(--border); padding-bottom: .35rem; }
+h3 { margin-top: 1.6rem; }
+a { color: var(--accent2); }
+code { background: var(--code); padding: .15em .4em; border-radius: 4px; font-size: .85em; font-family: "SF Mono", Menlo, monospace; }
+pre { position: relative; background: var(--code); border: 1px solid var(--border); border-radius: .6rem; padding: 1rem; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: .85rem; }
+pre .copy {
+  position: absolute; top: .4rem; right: .4rem; border: 1px solid var(--border);
+  background: var(--panel); color: var(--muted); font-size: .7rem; padding: .25rem .55rem;
+  border-radius: .4rem; cursor: pointer; opacity: 0; transition: opacity .2s;
+}
+pre:hover .copy { opacity: 1; }
+pre .copy:hover { color: var(--accent); border-color: var(--accent); }
+blockquote {
+  margin: 1rem 0; padding: .7rem 1rem; border-left: 3px solid var(--warn);
+  background: rgba(251,191,36,.07); border-radius: 0 .5rem .5rem 0; color: var(--text);
+}
+blockquote p { margin: .3rem 0; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: .9rem; }
+th, td { border: 1px solid var(--border); padding: .45rem .7rem; text-align: left; }
+th { background: var(--panel2); }
+tr:nth-child(even) td { background: rgba(255,255,255,.02); }
+details {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: .6rem; padding: .7rem 1rem; margin: .6rem 0;
+}
+summary { cursor: pointer; font-weight: 600; color: var(--accent2); }
+details[open] summary { margin-bottom: .6rem; }
+/* checklists interativas ("Pronto quando") */
+ul.checklist { list-style: none; padding: 0; }
+ul.checklist li {
+  display: flex; align-items: flex-start; gap: .6rem; padding: .5rem .7rem;
+  margin: .3rem 0; background: var(--panel); border: 1px solid var(--border);
+  border-radius: .5rem; cursor: pointer; transition: border-color .2s;
+}
+ul.checklist li:hover { border-color: var(--accent); }
+ul.checklist li input { margin-top: .35rem; accent-color: var(--accent); }
+ul.checklist li.checked { opacity: .55; }
+ul.checklist li.checked .lbl { text-decoration: line-through; }
+/* caixa de pergunta interativa */
+.question {
+  background: var(--panel); border: 1px solid var(--accent2);
+  border-left-width: 4px; border-radius: .6rem; padding: .8rem 1rem; margin: .8rem 0;
+}
+.question .q-tag { font-size: .7rem; font-weight: 700; letter-spacing: .08em; color: var(--accent2); }
+/* caixa de "concluir fase" */
+.phase-done { margin: 3rem 0 0; }
+.phase-done button {
+  background: none; border: 1px solid var(--border); color: var(--muted);
+  padding: .7rem 1.2rem; border-radius: .6rem; font-size: .95rem; cursor: pointer;
+}
+.phase-done button.done { border-color: var(--accent); color: var(--accent); }
+footer-nav { display: flex; justify-content: space-between; margin-top: 3rem; }
+.navlink { color: var(--muted); text-decoration: none; font-size: .9rem; }
+.navlink:hover { color: var(--accent); }
+</style>
+</head>
+<body data-page="fase-7">
+<nav><h1>cloud-lab</h1><div class="sub">lab de cloud, do docker ao deploy</div>
+<div id="progress"><span>0/8 fases concluídas</span><div class="bar"><div id="progress-fill"></div></div></div>
+<a href="index.html" data-page="index">Início<span class="done">✓</span></a>
+<a href="fase-0.html" data-page="fase-0">Fase 0 — Preparação<span class="done">✓</span></a>
+<a href="fase-1.html" data-page="fase-1">Fase 1 — Containers<span class="done">✓</span></a>
+<a href="fase-2.html" data-page="fase-2">Fase 2 — Observabilidade<span class="done">✓</span></a>
+<a href="fase-3.html" data-page="fase-3">Fase 3 — Orquestração<span class="done">✓</span></a>
+<a href="fase-4.html" data-page="fase-4">Fase 4 — Quebra e conserta<span class="done">✓</span></a>
+<a href="fase-5.html" data-page="fase-5">Fase 5 — CI<span class="done">✓</span></a>
+<a href="fase-6.html" data-page="fase-6">Fase 6 — AWS<span class="done">✓</span></a>
+<a href="fase-7.html" data-page="fase-7" class="active">Fase 7 — Azure<span class="done">✓</span></a></nav>
+<main>
+<h1>Fase 7 — Azure: o mesmo container em Container Apps</h1>
+<p><strong>Objetivo:</strong> perceber que os conceitos se repetem e só os nomes mudam.</p>
+<h2> Antes de tudo: o relógio dos créditos</h2>
+<p>O crédito da conta gratuita da Azure vale por <strong>30 dias</strong>. Por isso, <strong>só crie a conta quando você estiver pronta para esta fase</strong> e faça a fase num bloco concentrado. Depois disso sobram alguns serviços grátis por 12 meses, mas a conta precisa ser convertida para pay-as-you-go.</p>
+<p>O que custa neste lab: ACR Basic (diária fixa, pequena), Log Analytics (por GB, com cota diária de 0.1 GB configurada), Container Apps (com <code>min_replicas = 0</code>, fica perto de zero quando ocioso).</p>
+<h2>7.1 Conta e acesso</h2>
+<ol>
+<li>Criar a conta, ativar MFA.</li>
+<li><code>az login</code> e depois <code>az account show</code></li>
+</ol>
+<h2>7.2 Bootstrap</h2>
+<pre><code class="language-bash">cd infra/azure/bootstrap
+terraform init
+terraform apply \
+  -var subscription_id=$(az account show --query id -o tsv) \
+  -var github_repo=USUARIO/cloud-lab \
+  -var alert_email=ELA@exemplo.com
+terraform output
+</code></pre>
+<p>Leia:
+- Por que a CI tem <code>Contributor</code> <strong>só no resource group da app</strong>, e não na assinatura?
+- Por que <code>shared_access_key_enabled = false</code> no storage e <code>admin_enabled = false</code> no ACR?
+- Como o Container App puxa imagem do ACR <strong>sem senha</strong>? (identidade gerenciada + <code>AcrPull</code>)</p>
+<h2>7.3 Configurar o GitHub</h2>
+<table>
+<thead>
+<tr>
+<th>Tipo</th>
+<th>Nome</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Variables</td>
+<td><code>AZURE_CLIENT_ID</code>, <code>AZURE_TENANT_ID</code>, <code>AZURE_SUBSCRIPTION_ID</code>, <code>TF_STATE_STORAGE_ACCOUNT</code>, <code>ACR_NAME</code>, <code>ACR_LOGIN_SERVER</code></td>
+<td>outputs do bootstrap</td>
+</tr>
+<tr>
+<td>Variable</td>
+<td><code>AZURE_ENABLED</code></td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td>Secret</td>
+<td><code>ALLOWED_CIDRS</code></td>
+<td>o mesmo da AWS</td>
+</tr>
+</tbody>
+</table>
+<h2>7.4 Deploy</h2>
+<p><em>Actions → azure → Run workflow → apply</em>. A URL aparece no resumo do workflow.</p>
+<p>Teste: <code>curl &lt;url&gt;/health</code>. Repare que a primeira chamada demora. Por quê? (<code>min_replicas = 0</code>, cold start)</p>
+<h2>7.5 Exercícios</h2>
+<ol>
+<li><strong>Tabela de equivalências</strong>, preencha:</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>AWS</th>
+<th>Azure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Conta</td>
+<td>Assinatura (+ tenant)</td>
+</tr>
+<tr>
+<td>IAM role + OIDC provider</td>
+<td>App registration + federated credential</td>
+</tr>
+<tr>
+<td>Política IAM</td>
+<td>Role assignment (RBAC) com escopo</td>
+</tr>
+<tr>
+<td>S3 (state)</td>
+<td>Storage account + container</td>
+</tr>
+<tr>
+<td>ECR</td>
+<td>ACR</td>
+</tr>
+<tr>
+<td>VPC + subnets</td>
+<td>? (Container Apps cria uma gerenciada; dá para trazer a sua VNet)</td>
+</tr>
+<tr>
+<td>ECS cluster</td>
+<td>Container Apps environment</td>
+</tr>
+<tr>
+<td>Task definition + service + ALB</td>
+<td>Container App (ingress incluso)</td>
+</tr>
+<tr>
+<td>Security group no ALB</td>
+<td><code>ip_security_restriction</code> no ingress</td>
+</tr>
+<tr>
+<td>CloudWatch Logs</td>
+<td>Log Analytics</td>
+</tr>
+<tr>
+<td>AWS Budgets</td>
+<td>Cost Management budgets</td>
+</tr>
+</tbody>
+</table>
+<ol start="2">
+<li><strong>Logs:</strong> no portal, Log Analytics → Logs:
+   <code>kusto
+   ContainerAppConsoleLogs_CL
+   | where Log_s contains "ERROR"
+   | order by TimeGenerated desc</code>
+   Compare com o CloudWatch Logs Insights da Fase 6.</li>
+<li><strong>Escala:</strong> gere carga com <code>hey</code> e veja as réplicas subirem (<em>Revisions and replicas</em>). Depois de alguns minutos sem tráfego, elas voltam a zero.</li>
+<li><strong>Revisões:</strong> troque <code>revision_mode</code> para <code>Multiple</code> e faça um canary de 80/20 entre duas versões.</li>
+<li><strong>Reflexão:</strong> o que foi mais fácil em cada nuvem? O que a Azure abstrai que a AWS deixa explícito, e vice-versa?</li>
+</ol>
+<h2> Fim do lab</h2>
+<p>Se você chegou até aqui, já tem material para um portfólio: repositório com app, IaC multi-cloud, CI/CD com OIDC e observabilidade. Próximos passos possíveis: certificação AWS Cloud Practitioner ou AZ-900, e depois EKS/AKS.</p>
+<div class="phase-done" id="phase-done"></div>
+<footer-nav>
+  <span><a class="navlink" href="fase-6.html">← Fase 6 — AWS</a></span><span></span>
+</footer-nav>
+</main>
+<script>
+const page = document.body.dataset.page;
+const store = {
+  get: (k, d) => JSON.parse(localStorage.getItem('cloudlab:' + k) ?? JSON.stringify(d)),
+  set: (k, v) => localStorage.setItem('cloudlab:' + k, JSON.stringify(v)),
+};
+
+// 1. botão de copiar em todos os blocos de código
+document.querySelectorAll('pre').forEach(pre => {
+  const b = document.createElement('button');
+  b.className = 'copy'; b.textContent = 'copiar';
+  b.onclick = async () => {
+    await navigator.clipboard.writeText(pre.innerText.replace(/copiar\s*$/, ''));
+    b.textContent = 'copiado ✓'; setTimeout(() => b.textContent = 'copiar', 1500);
+  };
+  pre.appendChild(b);
+});
+
+// 2. transforma listas depois de títulos "Pronto quando" em checklists persistentes
+const state = store.get('checks:' + page, {});
+document.querySelectorAll('h2, h3').forEach(h => {
+  if (!/Pronto quando|conseguir/i.test(h.textContent)) return;
+  let ul = h.nextElementSibling;
+  if (!ul || ul.tagName !== 'UL') return;
+  ul.classList.add('checklist');
+  ul.querySelectorAll('li').forEach((li, i) => {
+    const key = h.id + ':' + i;
+    const box = document.createElement('input');
+    box.type = 'checkbox'; box.checked = !!state[key];
+    const lbl = document.createElement('span');
+    lbl.className = 'lbl'; lbl.innerHTML = li.innerHTML;
+    li.innerHTML = ''; li.appendChild(box); li.appendChild(lbl);
+    if (box.checked) li.classList.add('checked');
+    li.onclick = e => {
+      if (e.target === box) return;
+      box.checked = !box.checked; box.dispatchEvent(new Event('change'));
+    };
+    box.onchange = () => {
+      state[key] = box.checked; store.set('checks:' + page, state);
+      li.classList.toggle('checked', box.checked);
+    };
+  });
+});
+
+// 3. bloco "concluir fase" + progresso na sidebar
+const donePages = store.get('done', {});
+const markDone = document.getElementById('phase-done');
+if (markDone) {
+  const render = () => markDone.innerHTML =
+    `<button class="${donePages[page] ? 'done' : ''}">${donePages[page] ? '✓ Fase concluída' : 'Marcar fase como concluída'}</button>`;
+  render();
+  markDone.onclick = () => { donePages[page] = !donePages[page]; store.set('done', donePages); render(); paintNav(); };
+}
+function paintNav() {
+  let done = 0, total = 0;
+  document.querySelectorAll('nav a[data-page]').forEach(a => {
+    if (!/^fase-/.test(a.dataset.page)) return;
+    total++;
+    const dot = a.querySelector('.done');
+    if (donePages[a.dataset.page]) { done++; dot.classList.add('show'); }
+    else dot.classList.remove('show');
+  });
+  const pct = total ? Math.round(100 * done / total) : 0;
+  const bar = document.getElementById('progress-fill');
+  if (bar) { bar.style.width = pct + '%'; bar.parentElement.previousSibling.textContent = done + '/' + total + ' fases concluídas'; }
+}
+paintNav();
+</script>
+</body>
+</html>

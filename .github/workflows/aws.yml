@@ -1,0 +1,83 @@
+# Deploy na AWS (ECS Fargate).
+#   - PR mexendo em infra/aws/app → terraform plan (comentário no log)
+#   - Actions → aws → Run workflow → apply | destroy
+#
+# Configuração do repositório (Settings → Secrets and variables → Actions):
+#   Variables: AWS_ROLE_ARN, TF_STATE_BUCKET, ECR_REPOSITORY_URL   (saídas do bootstrap)
+#   Secret:    ALLOWED_CIDRS  ex.: ["203.0.113.10/32"]  (secret para não vazar o IP nos logs)
+name: aws
+
+on:
+  pull_request:
+    paths: ["infra/aws/app/**"]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "apply ou destroy"
+        type: choice
+        options: [apply, destroy]
+        default: apply
+
+permissions:
+  contents: read
+  id-token: write # necessário para o OIDC
+
+concurrency:
+  group: aws-terraform # nunca dois terraform ao mesmo tempo no mesmo state
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  TF_IN_AUTOMATION: "true"
+  TF_VAR_allowed_cidrs: ${{ secrets.ALLOWED_CIDRS }}
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/aws/app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Autentica na AWS via OIDC (sem access key!)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Define a tag da imagem
+        run: echo "IMAGE=${{ vars.ECR_REPOSITORY_URL }}:${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Build + push para o ECR
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'apply'
+        working-directory: app
+        run: |
+          TAG="${GITHUB_SHA::7}"
+          if aws ecr describe-images --repository-name cloud-lab --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+            echo "Imagem $TAG já existe no ECR (tags imutáveis) — reaproveitando."
+          else
+            aws ecr get-login-password | docker login --username AWS --password-stdin "${{ vars.ECR_REPOSITORY_URL }}"
+            docker build -t "$IMAGE" --build-arg APP_VERSION="$TAG" .
+            docker push "$IMAGE"
+          fi
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.10.5
+
+      - run: terraform init -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+
+      - name: Plan
+        if: github.event_name == 'pull_request'
+        run: terraform plan -var "image=$IMAGE" -no-color
+
+      - name: Apply
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'apply'
+        run: |
+          terraform apply -auto-approve -var "image=$IMAGE"
+          echo "### API no ar: $(terraform output -raw url)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Destroy
+        if: github.event_name == 'workflow_dispatch' && inputs.action == 'destroy'
+        run: terraform destroy -auto-approve -var "image=destroy-only"
